@@ -1,0 +1,2150 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>flashclard</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+            serif: ['Newsreader', 'Georgia', 'serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+          },
+          colors: {
+            champagne: {
+              DEFAULT: '#C8A96E',
+              hover: '#B59252',
+              muted: 'rgba(200, 169, 110, 0.14)',
+            },
+            editorial: {
+              bg: '#0C0D10',
+              panel: '#13151A',
+              card: '#191C22',
+              hairline: 'rgba(255, 255, 255, 0.08)',
+              hairlineStrong: 'rgba(255, 255, 255, 0.15)',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts: Plus Jakarta Sans + Newsreader + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    /* Refined 3D Flip Animation */
+    .perspective-1600 {
+      perspective: 1600px;
+    }
+    .transform-style-3d {
+      transform-style: preserve-3d;
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .backface-hidden {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .rotate-y-180 {
+      transform: rotateY(180deg);
+    }
+
+    html, body {
+      -webkit-tap-highlight-color: transparent;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.28);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(200, 169, 110, 0.55);
+    }
+
+    .kbd {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 10px;
+      line-height: 1;
+      padding: 3px 6px;
+      border-radius: 5px;
+      border: 1px solid;
+    }
+
+    /* Swipe Gestures & Stamped Badges */
+    #study-card-container {
+      touch-action: none;
+      -webkit-touch-callout: none;
+      will-change: transform, opacity;
+    }
+    #study-card-container.dragging {
+      cursor: grabbing;
+    }
+    #study-card-container.springing {
+      transition: transform 0.32s cubic-bezier(0.2, 1.3, 0.4, 1);
+    }
+    #study-card-container.flying {
+      transition: transform 0.3s ease-out, opacity 0.3s ease-out;
+    }
+    .swipe-badge {
+      position: absolute;
+      top: 22px;
+      z-index: 30;
+      pointer-events: none;
+      opacity: 0;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 2px solid;
+      transition: opacity 0.08s linear;
+    }
+    .swipe-badge-ok {
+      left: 20px;
+      transform: rotate(-8deg);
+      color: #10B981;
+      border-color: #10B981;
+      background: rgba(16, 185, 129, 0.14);
+    }
+    .swipe-badge-no {
+      right: 20px;
+      transform: rotate(8deg);
+      color: #EF4444;
+      border-color: #EF4444;
+      background: rgba(239, 68, 68, 0.14);
+    }
+
+    textarea.autosize {
+      overflow: hidden;
+      resize: none;
+    }
+  </style>
+</head>
+<body class="bg-[#F8F7F4] text-zinc-900 dark:bg-[#0C0D10] dark:text-[#F3F4F6] min-h-screen transition-colors duration-200 antialiased selection:bg-[#C8A96E]/25 selection:text-[#C8A96E]">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-20 sm:bottom-5 right-4 left-4 sm:left-auto z-[110] flex flex-col gap-2 pointer-events-none max-w-sm sm:w-80"></div>
+
+  <!-- Minimal Loading Overlay -->
+  <div id="auth-loading" class="fixed inset-0 z-[95] flex flex-col items-center justify-center bg-[#F8F7F4] dark:bg-[#0C0D10] transition-opacity duration-200">
+    <div class="w-8 h-8 border-2 border-zinc-200 dark:border-white/10 border-t-[#C8A96E] rounded-full animate-spin mb-3"></div>
+    <p class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400 tracking-wide">flashclard &bull; sincronizando</p>
+  </div>
+
+  <!-- App Shell -->
+  <div class="min-h-screen flex flex-col pb-20 sm:pb-0">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-40 h-14 border-b border-zinc-200/90 dark:border-white/[0.08] bg-[#F8F7F4]/90 dark:bg-[#0C0D10]/90 backdrop-blur-md">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-full flex items-center justify-between gap-3">
+        <!-- Brand Mark -->
+        <button id="btn-home" class="flex items-center gap-2.5 group focus:outline-none min-h-[44px]">
+          <div class="w-8 h-8 rounded-lg border border-[#C8A96E]/40 bg-[#C8A96E]/10 flex items-center justify-center text-[#B59252] dark:text-[#C8A96E] transition-colors group-hover:border-[#C8A96E]">
+            <i data-lucide="layers" class="w-4 h-4"></i>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <span class="font-serif italic text-xl font-medium tracking-tight text-zinc-900 dark:text-[#F3F4F6]">flashclard</span>
+            <span id="sync-status" class="hidden sm:inline-flex items-center gap-1.5 font-mono text-[10px] px-2 py-0.5 rounded-md border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#13151A] text-zinc-600 dark:text-zinc-400">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              ao vivo
+            </span>
+          </div>
+        </button>
+
+        <!-- Desktop Navigation Links -->
+        <nav class="hidden sm:flex items-center gap-1">
+          <button id="nav-desk-blocks" data-nav="blocks" class="h-8 px-3 rounded-lg text-xs font-medium text-zinc-900 dark:text-[#F3F4F6] bg-zinc-200/70 dark:bg-white/[0.08] transition-colors flex items-center gap-1.5">
+            <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-[#B59252] dark:text-[#C8A96E]"></i>
+            <span>Blocos</span>
+          </button>
+          <button id="nav-desk-study" data-nav="study" class="h-8 px-3 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-[#F3F4F6] hover:bg-zinc-200/50 dark:hover:bg-white/[0.05] transition-colors flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span>Estudar</span>
+          </button>
+        </nav>
+
+        <!-- Right Actions -->
+        <div class="flex items-center gap-1.5">
+          <button id="btn-theme" title="Alternar tema" aria-label="Alternar tema" class="h-9 w-9 rounded-lg border border-transparent hover:border-zinc-200 dark:hover:border-white/[0.08] hover:bg-zinc-200/60 dark:hover:bg-[#13151A] text-zinc-600 dark:text-zinc-400 flex items-center justify-center transition-colors">
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-[#C8A96E]"></i>
+            <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+          </button>
+
+          <button id="btn-open-account" class="h-9 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#13151A] hover:border-[#C8A96E]/50 text-zinc-700 dark:text-zinc-300 text-xs font-medium flex items-center gap-1.5 transition-colors">
+            <i data-lucide="cloud" class="w-3.5 h-3.5 text-[#B59252] dark:text-[#C8A96E]"></i>
+            <span class="hidden md:inline">Sincronização</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+
+      <!-- ===================================================== -->
+      <!-- VIEW 1: DASHBOARD (BLOCOS)                            -->
+      <!-- ===================================================== -->
+      <section id="view-dashboard" class="space-y-7">
+        <!-- Header Row -->
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div class="space-y-1">
+            <div class="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-[#B59252] dark:text-[#C8A96E]">
+              <span>Biblioteca Pessoal</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-900 dark:text-[#F3F4F6]">Seus Blocos</h1>
+            <p class="text-sm text-zinc-500 dark:text-zinc-400">Organize coleções, acompanhe o domínio e revise com precisão.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-load-samples" class="hidden h-10 px-3.5 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#13151A] hover:border-[#C8A96E]/50 text-zinc-700 dark:text-zinc-300 text-xs font-medium transition-colors items-center gap-1.5">
+              <i data-lucide="database" class="w-3.5 h-3.5 text-[#B59252] dark:text-[#C8A96E]"></i>
+              <span>Exemplos</span>
+            </button>
+            <button id="btn-new-block" class="flex-1 sm:flex-none h-10 px-4 rounded-lg bg-[#C8A96E] hover:bg-[#B59252] text-[#0C0D10] text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 shadow-sm">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Novo bloco</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Search & Global Stats -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+          <div class="lg:col-span-5 relative">
+            <i data-lucide="search" class="w-4 h-4 text-zinc-400 dark:text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="search-blocks" type="text" placeholder="Buscar bloco, categoria ou descrição..." class="w-full h-11 pl-10 pr-3.5 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#13151A] text-sm placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-[#C8A96E] transition-colors" />
+          </div>
+          <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div class="h-11 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#13151A] px-3 flex items-center justify-between">
+              <span class="font-mono text-[10px] font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Blocos</span>
+              <span id="stat-total-blocks" class="font-mono text-sm font-semibold text-zinc-900 dark:text-[#F3F4F6]">0</span>
+            </div>
+            <div class="h-11 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#13151A] px-3 flex items-center justify-between">
+              <span class="font-mono text-[10px] font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Cartões</span>
+              <span id="stat-total-cards" class="font-mono text-sm font-semibold text-zinc-900 dark:text-[#F3F4F6]">0</span>
+            </div>
+            <div class="h-11 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#13151A] px-3 flex items-center justify-between">
+              <span class="font-mono text-[10px] font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Domínio</span>
+              <span id="stat-global-mastery" class="font-mono text-sm font-semibold text-[#B59252] dark:text-[#C8A96E]">0%</span>
+            </div>
+            <div class="h-11 rounded-lg border border-[#C8A96E]/30 bg-[#C8A96E]/10 px-3 flex items-center justify-between">
+              <span class="font-mono text-[10px] font-medium text-[#8C6D36] dark:text-[#C8A96E] uppercase tracking-wider">Sequência</span>
+              <span id="stat-streak" class="font-mono text-sm font-semibold text-[#8C6D36] dark:text-[#C8A96E]">0d</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Blocks Grid -->
+        <div id="blocks-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+        <!-- Empty State -->
+        <div id="blocks-empty" class="hidden rounded-xl border border-dashed border-zinc-300 dark:border-white/[0.14] bg-white/60 dark:bg-[#13151A]/60 py-16 px-6 text-center">
+          <div class="w-11 h-11 rounded-lg border border-[#C8A96E]/35 bg-[#C8A96E]/10 text-[#B59252] dark:text-[#C8A96E] flex items-center justify-center mx-auto mb-3.5">
+            <i data-lucide="layers" class="w-5 h-5"></i>
+          </div>
+          <h3 class="text-base font-semibold text-zinc-900 dark:text-[#F3F4F6]">Nenhum bloco por aqui</h3>
+          <p class="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-1 max-w-sm mx-auto">Crie seu primeiro bloco de flashcards ou carregue exemplos prontos para testar o estudo.</p>
+          <div class="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+            <button id="btn-empty-new-block" class="h-10 px-4 rounded-lg bg-[#C8A96E] hover:bg-[#B59252] text-[#0C0D10] text-xs font-semibold transition-colors">
+              Criar primeiro bloco
+            </button>
+            <button id="btn-empty-samples" class="h-10 px-4 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#191C22] hover:border-[#C8A96E]/50 text-zinc-700 dark:text-zinc-200 text-xs font-medium transition-colors">
+              Carregar exemplos
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- VIEW 2: BLOCK DETAIL (CARDS MANAGEMENT)               -->
+      <!-- ===================================================== -->
+      <section id="view-block-detail" class="hidden space-y-6">
+        <!-- Breadcrumb & Toolbar -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <nav class="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+            <button id="btn-back-dashboard" class="h-9 px-2 -ml-2 rounded-lg hover:text-zinc-900 dark:hover:text-[#F3F4F6] hover:bg-zinc-200/50 dark:hover:bg-white/[0.05] transition-colors flex items-center gap-1.5 font-medium">
+              <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+              <span>Blocos</span>
+            </button>
+            <span class="text-zinc-300 dark:text-zinc-700">/</span>
+            <span id="breadcrumb-block-title" class="font-medium text-zinc-900 dark:text-[#F3F4F6] truncate max-w-[180px] sm:max-w-xs"></span>
+          </nav>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btn-export-block" class="h-9 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#13151A] hover:border-[#C8A96E]/50 text-zinc-700 dark:text-zinc-300 text-xs font-medium transition-colors flex items-center gap-1.5">
+              <i data-lucide="download" class="w-3.5 h-3.5 text-[#B59252] dark:text-[#C8A96E]"></i>
+              <span>Exportar</span>
+            </button>
+            <label class="h-9 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#13151A] hover:border-[#C8A96E]/50 text-zinc-700 dark:text-zinc-300 text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="upload" class="w-3.5 h-3.5 text-[#B59252] dark:text-[#C8A96E]"></i>
+              <span>Importar</span>
+              <input id="input-import-cards" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+            <button id="btn-duplicate-current-block" class="h-9 w-9 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#13151A] hover:border-[#C8A96E]/50 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-[#F3F4F6] flex items-center justify-center transition-colors" title="Duplicar bloco" aria-label="Duplicar bloco">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="btn-edit-current-block" class="h-9 w-9 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#13151A] hover:border-[#C8A96E]/50 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-[#F3F4F6] flex items-center justify-center transition-colors" title="Editar bloco" aria-label="Editar bloco">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="btn-delete-current-block" class="h-9 w-9 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#13151A] hover:border-red-400/50 hover:bg-red-50 dark:hover:bg-red-950/30 text-zinc-600 dark:text-zinc-400 hover:text-red-600 dark:hover:text-red-400 flex items-center justify-center transition-colors" title="Excluir bloco" aria-label="Excluir bloco">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Block Summary Panel -->
+        <div class="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#13151A] p-5 sm:p-6">
+          <div class="flex flex-col md:flex-row md:items-start justify-between gap-5">
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="detail-color-bar" class="w-2.5 h-2.5 rounded-full bg-[#C8A96E]"></span>
+                <span id="detail-category-badge" class="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md border border-[#C8A96E]/35 bg-[#C8A96E]/10 text-[#B59252] dark:text-[#C8A96E]">Geral</span>
+                <span id="detail-card-count" class="font-mono text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">0 cartões</span>
+              </div>
+              <h2 id="detail-block-title" class="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-900 dark:text-[#F3F4F6]">Título</h2>
+              <p id="detail-block-desc" class="text-sm text-zinc-500 dark:text-zinc-400 max-w-2xl"></p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+              <button id="btn-new-card" class="h-10 px-4 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-[#191C22] hover:border-[#C8A96E]/60 text-zinc-900 dark:text-[#F3F4F6] text-xs font-semibold transition-colors flex items-center justify-center gap-1.5">
+                <i data-lucide="plus" class="w-4 h-4 text-[#B59252] dark:text-[#C8A96E]"></i>
+                <span>Novo cartão</span>
+              </button>
+              <button id="btn-start-study" class="h-10 px-4 rounded-lg bg-[#C8A96E] hover:bg-[#B59252] text-[#0C0D10] text-xs font-semibold transition-colors flex items-center justify-center gap-1.5">
+                <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
+                <span>Revisar agora</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Progress Strip -->
+          <div class="mt-6 pt-4 border-t border-zinc-100 dark:border-white/[0.06]">
+            <div class="flex items-center justify-between text-[11px] font-mono mb-2">
+              <span class="text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Índice de domínio</span>
+              <span id="detail-mastery-text" class="text-[#B59252] dark:text-[#C8A96E] font-semibold">0%</span>
+            </div>
+            <div class="h-1.5 w-full bg-zinc-100 dark:bg-white/[0.06] rounded-full overflow-hidden">
+              <div id="detail-mastery-bar" class="h-full bg-[#C8A96E] transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Search & Filters -->
+        <div class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            <div class="sm:col-span-6 relative">
+              <i data-lucide="search" class="w-4 h-4 text-zinc-400 dark:text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="search-cards" type="text" placeholder="Buscar frente, verso ou tag..." class="w-full h-10 pl-10 pr-3.5 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#13151A] text-sm placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-[#C8A96E] transition-colors" />
+            </div>
+            <div class="sm:col-span-3">
+              <select id="filter-card-status" aria-label="Filtrar por status" class="w-full h-10 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#13151A] text-xs font-medium text-zinc-700 dark:text-zinc-300 focus:outline-none focus:border-[#C8A96E] transition-colors">
+                <option value="all">Todos os status</option>
+                <option value="new">Novo</option>
+                <option value="hard">Difícil</option>
+                <option value="good">Bom</option>
+                <option value="easy">Fácil</option>
+                <option value="mastered">Dominado</option>
+              </select>
+            </div>
+            <div class="sm:col-span-3">
+              <select id="filter-card-tag" aria-label="Filtrar por tag" class="w-full h-10 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#13151A] text-xs font-medium text-zinc-700 dark:text-zinc-300 focus:outline-none focus:border-[#C8A96E] transition-colors">
+                <option value="all">Todas as tags</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cards Grid -->
+        <div id="cards-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+
+        <!-- Empty Cards State -->
+        <div id="cards-empty" class="hidden rounded-xl border border-dashed border-zinc-300 dark:border-white/[0.14] bg-white/50 dark:bg-[#13151A]/50 py-14 px-5 text-center">
+          <p class="text-sm font-medium text-zinc-700 dark:text-zinc-300">Nenhum flashcard encontrado com os filtros atuais.</p>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Adicione um novo cartão ou limpe os filtros de busca.</p>
+          <button id="btn-empty-new-card" class="mt-4 h-9 px-4 rounded-lg bg-[#C8A96E] hover:bg-[#B59252] text-[#0C0D10] text-xs font-semibold transition-colors">
+            Adicionar cartão
+          </button>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- VIEW 3: INTERACTIVE STUDY MODE                        -->
+      <!-- ===================================================== -->
+      <section id="view-study" class="hidden max-w-2xl mx-auto space-y-5">
+        <!-- Study Toolbar -->
+        <div class="flex items-center justify-between gap-2">
+          <button id="btn-exit-study" class="h-9 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#13151A] hover:border-[#C8A96E]/50 text-zinc-700 dark:text-zinc-300 text-xs font-medium transition-colors flex items-center gap-1.5">
+            <i data-lucide="x" class="w-4 h-4"></i>
+            <span>Encerrar</span>
+          </button>
+
+          <div class="text-center min-w-0">
+            <p id="study-block-title" class="text-xs font-medium text-zinc-500 dark:text-zinc-400 truncate"></p>
+            <p id="study-counter" class="font-mono text-xs font-semibold text-zinc-900 dark:text-[#F3F4F6] mt-0.5">01 / 01</p>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button id="btn-reset-session" title="Reiniciar sessão" aria-label="Reiniciar sessão" class="h-9 w-9 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#13151A] hover:border-[#C8A96E]/50 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-[#F3F4F6] flex items-center justify-center transition-colors">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="btn-toggle-shuffle" class="h-9 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#13151A] hover:border-[#C8A96E]/50 text-zinc-600 dark:text-zinc-400 text-xs font-medium transition-colors flex items-center gap-1.5">
+              <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">Embaralhar</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Progress Track -->
+        <div class="h-1.5 w-full bg-zinc-200 dark:bg-white/[0.08] rounded-full overflow-hidden">
+          <div id="study-progress-bar" class="h-full bg-[#C8A96E] transition-all duration-300" style="width: 10%"></div>
+        </div>
+
+        <!-- Active Stage -->
+        <div id="study-active-stage" class="space-y-4">
+          <!-- 3D Flip Card -->
+          <div id="study-card-container" class="relative perspective-1600 w-full min-h-[320px] sm:min-h-[380px] cursor-pointer select-none">
+            <div id="swipe-badge-no" class="swipe-badge swipe-badge-no">Não lembrei</div>
+            <div id="swipe-badge-ok" class="swipe-badge swipe-badge-ok">Lembrei</div>
+            <div id="study-card-inner" class="relative w-full min-h-[320px] sm:min-h-[380px] transform-style-3d">
+
+              <!-- FRONT -->
+              <div class="backface-hidden absolute inset-0 rounded-xl border border-zinc-200 dark:border-white/[0.09] bg-white dark:bg-[#191C22] p-6 sm:p-10 flex flex-col justify-between shadow-sm">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono text-[10px] font-semibold uppercase tracking-widest text-[#B59252] dark:text-[#C8A96E]">Frente</span>
+                  <div id="study-front-tags" class="flex flex-wrap gap-1 justify-end"></div>
+                </div>
+
+                <div class="my-auto py-6 text-center">
+                  <p id="study-front-text" class="text-xl sm:text-2xl font-semibold text-zinc-900 dark:text-[#F3F4F6] leading-snug break-words tracking-tight"></p>
+                </div>
+
+                <div class="flex flex-col items-center gap-2.5">
+                  <button id="btn-show-hint" type="button" class="hidden h-8 px-3 rounded-lg border border-[#C8A96E]/40 bg-[#C8A96E]/10 text-[#B59252] dark:text-[#C8A96E] text-xs font-medium hover:bg-[#C8A96E]/20 transition-colors inline-flex items-center gap-1.5">
+                    <i data-lucide="lightbulb" class="w-3.5 h-3.5"></i>
+                    <span>Dica</span>
+                    <kbd class="kbd border-[#C8A96E]/30 text-[#B59252] dark:text-[#C8A96E] ml-1">H</kbd>
+                  </button>
+                  <p id="study-hint-text" class="hidden text-xs text-[#8C6D36] dark:text-[#DEC38E] border border-[#C8A96E]/35 bg-[#C8A96E]/10 px-3.5 py-2 rounded-lg text-center max-w-md"></p>
+                  <p class="font-mono text-[10px] text-zinc-400 dark:text-zinc-500">Toque ou pressione Espaço/Enter para virar</p>
+                </div>
+              </div>
+
+              <!-- BACK -->
+              <div class="backface-hidden rotate-y-180 absolute inset-0 rounded-xl border border-[#C8A96E]/40 bg-[#F3F1EC] dark:bg-[#13151A] p-6 sm:p-10 flex flex-col justify-between shadow-sm">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">Verso</span>
+                  <span id="study-card-status-badge" class="font-mono text-[10px] font-medium px-2 py-0.5 rounded-md border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#191C22] text-zinc-600 dark:text-zinc-300">Novo</span>
+                </div>
+
+                <div class="my-auto py-6 text-center space-y-4">
+                  <p id="study-back-text" class="text-base sm:text-xl font-medium text-zinc-900 dark:text-[#F3F4F6] leading-relaxed break-words whitespace-pre-wrap"></p>
+                  <p id="study-back-hint" class="hidden font-serif italic text-sm text-[#8C6D36] dark:text-[#C8A96E] max-w-md mx-auto"></p>
+                </div>
+
+                <p class="font-mono text-[10px] text-center text-zinc-500 dark:text-zinc-400">Arraste p/ direita (lembrei) ou esquerda (não lembrei) &bull; ou avalie abaixo</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Controls -->
+          <div class="space-y-3">
+            <button id="btn-flip-action" class="w-full h-11 rounded-lg bg-[#C8A96E] hover:bg-[#B59252] text-[#0C0D10] font-semibold text-sm transition-colors">
+              Virar cartão
+            </button>
+
+            <div id="assessment-buttons" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button data-rating="hard" class="btn-rate h-14 px-2 rounded-lg border border-zinc-200 dark:border-white/[0.09] bg-white dark:bg-[#13151A] hover:border-red-400/70 dark:hover:border-red-500/50 text-zinc-900 dark:text-[#F3F4F6] transition-colors flex flex-col items-center justify-center gap-1">
+                <span class="text-xs font-semibold text-red-600 dark:text-red-400">Difícil</span>
+                <kbd class="kbd border-zinc-200 dark:border-white/[0.1] text-zinc-500 dark:text-zinc-400">1</kbd>
+              </button>
+              <button data-rating="good" class="btn-rate h-14 px-2 rounded-lg border border-zinc-200 dark:border-white/[0.09] bg-white dark:bg-[#13151A] hover:border-amber-400/70 dark:hover:border-amber-500/50 text-zinc-900 dark:text-[#F3F4F6] transition-colors flex flex-col items-center justify-center gap-1">
+                <span class="text-xs font-semibold text-amber-600 dark:text-amber-400">Bom</span>
+                <kbd class="kbd border-zinc-200 dark:border-white/[0.1] text-zinc-500 dark:text-zinc-400">2</kbd>
+              </button>
+              <button data-rating="easy" class="btn-rate h-14 px-2 rounded-lg border border-zinc-200 dark:border-white/[0.09] bg-white dark:bg-[#13151A] hover:border-sky-400/70 dark:hover:border-sky-500/50 text-zinc-900 dark:text-[#F3F4F6] transition-colors flex flex-col items-center justify-center gap-1">
+                <span class="text-xs font-semibold text-sky-600 dark:text-sky-400">Fácil</span>
+                <kbd class="kbd border-zinc-200 dark:border-white/[0.1] text-zinc-500 dark:text-zinc-400">3</kbd>
+              </button>
+              <button data-rating="mastered" class="btn-rate h-14 px-2 rounded-lg border border-zinc-200 dark:border-white/[0.09] bg-white dark:bg-[#13151A] hover:border-emerald-400/70 dark:hover:border-emerald-500/50 text-zinc-900 dark:text-[#F3F4F6] transition-colors flex flex-col items-center justify-center gap-1">
+                <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">Dominado</span>
+                <kbd class="kbd border-zinc-200 dark:border-white/[0.1] text-zinc-500 dark:text-zinc-400">4</kbd>
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+              <button id="btn-prev-card" class="h-9 px-3 rounded-lg text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-[#F3F4F6] hover:bg-zinc-200/50 dark:hover:bg-white/[0.05] transition-colors flex items-center gap-1">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                <span>Anterior</span>
+              </button>
+              <div class="hidden sm:flex items-center gap-2 font-mono text-[10px] text-zinc-400 dark:text-zinc-500">
+                <kbd class="kbd border-zinc-200 dark:border-white/[0.08]">Espaço</kbd> virar
+                <span>&bull;</span>
+                <kbd class="kbd border-zinc-200 dark:border-white/[0.08]">H</kbd> dica
+                <span>&bull;</span>
+                <kbd class="kbd border-zinc-200 dark:border-white/[0.08]">1–4</kbd> avaliar
+              </div>
+              <button id="btn-next-card" class="h-9 px-3 rounded-lg text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-[#F3F4F6] hover:bg-zinc-200/50 dark:hover:bg-white/[0.05] transition-colors flex items-center gap-1">
+                <span>Próximo</span>
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Completion Summary -->
+        <div id="study-summary" class="hidden rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#13151A] p-7 sm:p-10 text-center space-y-6">
+          <div class="w-12 h-12 rounded-xl border border-[#C8A96E]/40 bg-[#C8A96E]/10 text-[#B59252] dark:text-[#C8A96E] flex items-center justify-center mx-auto">
+            <i data-lucide="check" class="w-6 h-6"></i>
+          </div>
+          <div class="space-y-1">
+            <h3 class="text-xl font-semibold tracking-tight text-zinc-900 dark:text-[#F3F4F6]">Sessão concluída</h3>
+            <p class="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400">Suas avaliações foram registradas e sincronizadas.</p>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-w-lg mx-auto">
+            <div class="p-3 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0C0D10]">
+              <p id="sum-hard" class="font-mono text-lg font-semibold text-red-600 dark:text-red-400">0</p>
+              <p class="font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mt-0.5">Difícil</p>
+            </div>
+            <div class="p-3 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0C0D10]">
+              <p id="sum-good" class="font-mono text-lg font-semibold text-amber-600 dark:text-amber-400">0</p>
+              <p class="font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mt-0.5">Bom</p>
+            </div>
+            <div class="p-3 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0C0D10]">
+              <p id="sum-easy" class="font-mono text-lg font-semibold text-sky-600 dark:text-sky-400">0</p>
+              <p class="font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mt-0.5">Fácil</p>
+            </div>
+            <div class="p-3 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0C0D10]">
+              <p id="sum-mastered" class="font-mono text-lg font-semibold text-emerald-600 dark:text-emerald-400">0</p>
+              <p class="font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mt-0.5">Dominado</p>
+            </div>
+          </div>
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-2">
+            <button id="btn-retry-missed" class="hidden w-full sm:w-auto h-10 px-5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition-colors">
+              Refazer apenas os que errei
+            </button>
+            <button id="btn-restart-study" class="w-full sm:w-auto h-10 px-5 rounded-lg bg-[#C8A96E] hover:bg-[#B59252] text-[#0C0D10] text-xs font-semibold transition-colors">
+              Revisar novamente
+            </button>
+            <button id="btn-summary-back" class="w-full sm:w-auto h-10 px-5 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#191C22] hover:border-[#C8A96E]/50 text-zinc-700 dark:text-zinc-200 text-xs font-medium transition-colors">
+              Voltar ao bloco
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav class="sm:hidden fixed bottom-0 inset-x-0 z-40 h-16 border-t border-zinc-200 dark:border-white/[0.08] bg-[#F8F7F4]/95 dark:bg-[#0C0D10]/95 backdrop-blur-md grid grid-cols-3 items-center px-2">
+      <button data-nav="blocks" class="mobile-nav-btn h-12 rounded-lg flex flex-col items-center justify-center gap-1 text-[#B59252] dark:text-[#C8A96E] font-medium">
+        <i data-lucide="layout-grid" class="w-4 h-4"></i>
+        <span class="text-[10px] font-mono">Blocos</span>
+      </button>
+      <button id="btn-mobile-quick-add" class="h-11 mx-2 rounded-lg bg-[#C8A96E] text-[#0C0D10] flex items-center justify-center gap-1 text-xs font-semibold shadow-sm">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span>Criar</span>
+      </button>
+      <button data-nav="study" class="mobile-nav-btn h-12 rounded-lg flex flex-col items-center justify-center gap-1 text-zinc-500 dark:text-zinc-400 font-medium">
+        <i data-lucide="sparkles" class="w-4 h-4"></i>
+        <span class="text-[10px] font-mono">Estudar</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- MODAL: CREATE / EDIT BLOCK                            -->
+  <!-- ===================================================== -->
+  <div id="modal-block" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-[2px]">
+    <div class="w-full sm:max-w-md rounded-t-2xl sm:rounded-xl border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#13151A] p-5 sm:p-6 space-y-5">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-block-title" class="text-base font-semibold text-zinc-900 dark:text-[#F3F4F6]">Novo bloco</h3>
+        <button data-close-modal="modal-block" class="h-8 w-8 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-[#F3F4F6] hover:bg-zinc-100 dark:hover:bg-white/[0.06] flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="form-block" class="space-y-4">
+        <input type="hidden" id="block-id-input" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Nome do bloco</label>
+            <input id="block-title-input" type="text" required maxlength="60" placeholder="Ex: Direito Constitucional" class="w-full h-10 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-[#0C0D10] text-sm focus:outline-none focus:border-[#C8A96E]" />
+          </div>
+          <div>
+            <label class="block font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Categoria</label>
+            <input id="block-category-input" type="text" maxlength="24" placeholder="Ex: Jurídico" class="w-full h-10 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-[#0C0D10] text-sm focus:outline-none focus:border-[#C8A96E]" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Descrição (opcional)</label>
+          <textarea id="block-desc-input" rows="2" maxlength="160" placeholder="Resumo objetivo do conteúdo..." class="w-full px-3 py-2 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-[#0C0D10] text-sm focus:outline-none focus:border-[#C8A96E] resize-none"></textarea>
+        </div>
+        <div>
+          <label class="block font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-2">Acento de cor</label>
+          <div id="color-picker" class="flex flex-wrap gap-2.5"></div>
+          <input type="hidden" id="block-color-input" value="#C8A96E" />
+        </div>
+        <div id="block-reorder-row" class="hidden pt-2 border-t border-zinc-100 dark:border-white/[0.06]">
+          <label class="block font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-2">Posição na biblioteca</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="btn-move-block-up" class="h-9 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-[#0C0D10] hover:border-[#C8A96E]/60 text-xs font-medium text-zinc-700 dark:text-zinc-200 flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+              <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+              <span>Subir</span>
+            </button>
+            <button type="button" id="btn-move-block-down" class="h-9 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-[#0C0D10] hover:border-[#C8A96E]/60 text-xs font-medium text-zinc-700 dark:text-zinc-200 flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+              <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+              <span>Descer</span>
+            </button>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-zinc-100 dark:border-white/[0.06]">
+          <button type="button" data-close-modal="modal-block" class="h-10 px-4 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/[0.06]">Cancelar</button>
+          <button type="submit" class="h-10 px-5 rounded-lg bg-[#C8A96E] hover:bg-[#B59252] text-[#0C0D10] text-xs font-semibold transition-colors">Salvar bloco</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- MODAL: CREATE / EDIT FLASHCARD                        -->
+  <!-- ===================================================== -->
+  <div id="modal-card" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-[2px]">
+    <div class="w-full sm:max-w-lg rounded-t-2xl sm:rounded-xl border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#13151A] p-5 sm:p-6 space-y-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <h3 id="modal-card-title" class="text-base font-semibold text-zinc-900 dark:text-[#F3F4F6]">Novo flashcard</h3>
+          <span id="card-session-counter" class="hidden font-mono text-[10px] px-2 py-0.5 rounded-md border border-emerald-400/35 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"></span>
+        </div>
+        <button data-close-modal="modal-card" class="h-8 w-8 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-[#F3F4F6] hover:bg-zinc-100 dark:hover:bg-white/[0.06] flex items-center justify-center shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="form-card" class="space-y-4">
+        <input type="hidden" id="card-id-input" />
+
+        <!-- Single Card Fields -->
+        <div id="card-single-fields" class="space-y-4">
+          <div>
+            <label class="block font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Frente</label>
+            <textarea id="card-front-input" rows="3" required placeholder="Pergunta, conceito ou termo..." class="autosize w-full px-3 py-2 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-[#0C0D10] text-sm focus:outline-none focus:border-[#C8A96E]"></textarea>
+          </div>
+          <div>
+            <label class="block font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Verso</label>
+            <textarea id="card-back-input" rows="3" required placeholder="Resposta, explicação ou tradução..." class="autosize w-full px-3 py-2 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-[#0C0D10] text-sm focus:outline-none focus:border-[#C8A96E]"></textarea>
+          </div>
+          <div>
+            <label class="block font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Dica opcional</label>
+            <textarea id="card-hint-input" rows="1" placeholder="Pista curta para lembrar durante o estudo..." class="autosize w-full px-3 py-2 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-[#0C0D10] text-sm focus:outline-none focus:border-[#C8A96E]"></textarea>
+          </div>
+          <div>
+            <label class="block font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Tags (separadas por vírgula)</label>
+            <input id="card-tags-input" type="text" placeholder="Ex: artigo-5, prova, prioridade" class="w-full h-10 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-[#0C0D10] text-sm focus:outline-none focus:border-[#C8A96E]" />
+          </div>
+          <div id="card-move-block-wrap" class="hidden">
+            <label class="block font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Mover para bloco</label>
+            <select id="card-move-block-select" class="w-full h-10 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-[#0C0D10] text-sm focus:outline-none focus:border-[#C8A96E]"></select>
+          </div>
+        </div>
+
+        <!-- Batch Card Fields -->
+        <div id="card-batch-fields" class="hidden space-y-3">
+          <p class="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
+            Cole uma ficha por linha separando frente e verso com <code class="font-mono text-[#B59252] dark:text-[#C8A96E] px-1 py-0.5 rounded bg-[#C8A96E]/10">::</code>
+          </p>
+          <div>
+            <label class="block font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Frente :: Verso</label>
+            <textarea id="card-batch-input" rows="7" placeholder="Capital da França :: Paris&#10;O que é idempotência :: Repetir a requisição produz o mesmo efeito&#10;Ano da independência do Brasil :: 1822" class="autosize w-full px-3 py-2.5 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-[#0C0D10] font-mono text-xs leading-relaxed focus:outline-none focus:border-[#C8A96E]"></textarea>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-zinc-100 dark:border-white/[0.06]">
+          <button type="button" id="btn-toggle-batch-mode" class="text-xs font-medium text-[#B59252] dark:text-[#C8A96E] hover:underline flex items-center gap-1.5">
+            <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+            <span id="batch-toggle-label">Colar várias fichas</span>
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <span class="hidden sm:inline font-mono text-[10px] text-zinc-400 dark:text-zinc-500 mr-1">Ctrl+Enter</span>
+            <button type="button" data-close-modal="modal-card" class="h-10 px-4 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/[0.06]">Cancelar</button>
+            <button type="submit" id="btn-submit-card" class="h-10 px-5 rounded-lg bg-[#C8A96E] hover:bg-[#B59252] text-[#0C0D10] text-xs font-semibold transition-colors">Salvar cartão</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- MODAL: CONFIRMATION                                   -->
+  <!-- ===================================================== -->
+  <div id="modal-confirm" class="hidden fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/75 backdrop-blur-[2px]">
+    <div class="w-full max-w-sm rounded-xl border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#13151A] p-5 space-y-4">
+      <div class="space-y-1">
+        <h3 id="confirm-title" class="text-base font-semibold text-zinc-900 dark:text-[#F3F4F6]">Confirmar ação</h3>
+        <p id="confirm-message" class="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">Tem certeza de que deseja continuar?</p>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button id="btn-confirm-cancel" class="h-9 px-3.5 rounded-lg border border-zinc-200 dark:border-white/[0.1] text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/[0.06]">Cancelar</button>
+        <button id="btn-confirm-ok" class="h-9 px-4 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition-colors">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- MODAL: ACCOUNT & SYNC                                 -->
+  <!-- ===================================================== -->
+  <div id="modal-account" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-[2px]">
+    <div class="w-full max-w-md rounded-xl border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#13151A] p-5 sm:p-6 space-y-5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold text-zinc-900 dark:text-[#F3F4F6]">Sincronização flashclard</h3>
+        <button data-close-modal="modal-account" class="h-8 w-8 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-[#F3F4F6] hover:bg-zinc-100 dark:hover:bg-white/[0.06] flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-3.5 rounded-lg border border-[#C8A96E]/30 bg-[#C8A96E]/10 flex items-start gap-2.5">
+        <span id="modal-sync-dot" class="w-2 h-2 rounded-full bg-emerald-500 mt-1 shrink-0"></span>
+        <p id="modal-sync-desc" class="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">
+          Seus blocos, cartões e níveis de domínio são sincronizados em tempo real entre navegadores e dispositivos.
+        </p>
+      </div>
+      <div>
+        <label class="block font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Identificador de Sessão</label>
+        <div class="flex items-center gap-2">
+          <input id="account-userid-input" type="text" readonly class="flex-1 h-10 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-[#0C0D10] font-mono text-[11px] text-zinc-700 dark:text-zinc-300" />
+          <button id="btn-copy-userid" class="h-10 px-3.5 rounded-lg border border-zinc-200 dark:border-white/[0.1] hover:border-[#C8A96E] text-xs font-medium text-zinc-700 dark:text-zinc-200 transition-colors">
+            Copiar
+          </button>
+        </div>
+      </div>
+      <div class="flex justify-end pt-1">
+        <button data-close-modal="modal-account" class="h-9 px-4 rounded-lg bg-[#C8A96E] hover:bg-[#B59252] text-[#0C0D10] text-xs font-semibold">Concluir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase + App Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================
+    // 1. CONFIG & STATE
+    // =========================================================
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'flashclard-app';
+    const firebaseConfig = (typeof __firebase_config !== 'undefined' && __firebase_config) ? JSON.parse(__firebase_config) : null;
+
+    let app = null, db = null, auth = null, user = null, userId = 'local-preview';
+    let isCloudConnected = false;
+    let blocks = [];
+    let currentBlockId = null;
+
+    let studyQueue = [];
+    let studyIndex = 0;
+    let studyFlipped = false;
+    let studyShuffled = false;
+    let studyTransitioning = false;
+    let studyMissedCards = [];
+    let studyStats = { hard: 0, good: 0, easy: 0, mastered: 0 };
+
+    let cardModalBatchMode = false;
+    let sessionCardsAdded = 0;
+    let confirmCallback = null;
+
+    const STREAK_KEY = 'flashclard:streak';
+    let streakData = { count: 0, lastDate: null };
+
+    const BLOCK_COLORS = [
+      '#C8A96E', // Champagne Gold
+      '#10B981', // Emerald
+      '#38BDF8', // Sky
+      '#F59E0B', // Amber
+      '#A78BFA', // Soft Violet
+      '#94A3B8', // Slate
+    ];
+
+    const MASTERY_WEIGHTS = {
+      new: 0,
+      hard: 0.25,
+      good: 0.6,
+      easy: 0.85,
+      mastered: 1
+    };
+
+    // =========================================================
+    // 2. THEME & UTILITIES
+    // =========================================================
+    document.getElementById('btn-theme').addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+      const dark = document.documentElement.classList.contains('dark');
+      showToast(dark ? 'Tema escuro ativado.' : 'Tema claro ativado.', 'info');
+    });
+
+    function buzz(pattern) {
+      try {
+        if (navigator.vibrate) navigator.vibrate(pattern);
+      } catch {}
+    }
+
+    function autoResizeTextarea(el) {
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = Math.max(el.scrollHeight, 44) + 'px';
+    }
+
+    function getDayKey(date = new Date()) {
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    }
+
+    function loadStreak() {
+      try {
+        const raw = localStorage.getItem(STREAK_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          streakData = { count: Number(parsed.count) || 0, lastDate: parsed.lastDate || null };
+        }
+      } catch {}
+    }
+
+    function recordStudyStreak() {
+      const today = getDayKey();
+      if (streakData.lastDate !== today) {
+        const yesterday = getDayKey(new Date(Date.now() - 86400000));
+        streakData.count = streakData.lastDate === yesterday ? (streakData.count || 0) + 1 : 1;
+        streakData.lastDate = today;
+        try {
+          localStorage.setItem(STREAK_KEY, JSON.stringify(streakData));
+        } catch {}
+      }
+      const el = document.getElementById('stat-streak');
+      if (el) el.textContent = `${streakData.count}d`;
+    }
+
+    function showToast(message, type = 'success', undoFn = null) {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const styles = {
+        success: 'border-[#C8A96E]/40 bg-white dark:bg-[#191C22] text-zinc-900 dark:text-[#F3F4F6]',
+        error: 'border-red-400/60 bg-red-50 dark:bg-red-950/85 text-red-700 dark:text-red-300',
+        info: 'border-zinc-200 dark:border-white/[0.12] bg-white dark:bg-[#191C22] text-zinc-800 dark:text-zinc-200'
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-lg border text-xs font-medium shadow-md flex items-center justify-between gap-3 transition-all duration-200 translate-y-2 opacity-0 ${styles[type] || styles.success}`;
+      const msgSpan = document.createElement('span');
+      msgSpan.textContent = message;
+      el.appendChild(msgSpan);
+
+      if (typeof undoFn === 'function') {
+        const undoBtn = document.createElement('button');
+        undoBtn.type = 'button';
+        undoBtn.textContent = 'Desfazer';
+        undoBtn.className = 'shrink-0 px-2.5 py-1 rounded border border-[#C8A96E]/60 text-[#B59252] dark:text-[#C8A96E] hover:bg-[#C8A96E] hover:text-[#0C0D10] font-mono text-[10px] uppercase tracking-wider font-semibold transition-colors';
+        undoBtn.addEventListener('click', () => {
+          undoFn();
+          el.remove();
+        });
+        el.appendChild(undoBtn);
+      }
+
+      container.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        el.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => el.remove(), 220);
+      }, undoFn ? 5000 : 2600);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    document.querySelectorAll('[data-close-modal]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+    });
+
+    ['modal-block', 'modal-card', 'modal-confirm', 'modal-account'].forEach(modalId => {
+      document.getElementById(modalId).addEventListener('click', (e) => {
+        if (e.target.id === modalId) closeModal(modalId);
+      });
+    });
+
+    function askConfirm(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      confirmCallback = onConfirm;
+      openModal('modal-confirm');
+    }
+
+    document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
+      confirmCallback = null;
+      closeModal('modal-confirm');
+    });
+
+    document.getElementById('btn-confirm-ok').addEventListener('click', async () => {
+      const cb = confirmCallback;
+      confirmCallback = null;
+      closeModal('modal-confirm');
+      if (cb) await cb();
+    });
+
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getMasteryPercent(block) {
+      const cards = block.cards || [];
+      if (!cards.length) return 0;
+      const score = cards.reduce((acc, c) => acc + (MASTERY_WEIGHTS[c.status] ?? 0), 0);
+      return Math.round((score / cards.length) * 100);
+    }
+
+    // =========================================================
+    // 3. COLOR PICKER
+    // =========================================================
+    function renderColorPicker(selected) {
+      const container = document.getElementById('color-picker');
+      container.innerHTML = '';
+      BLOCK_COLORS.forEach(color => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('aria-label', `Cor ${color}`);
+        btn.className = `w-7 h-7 rounded-full transition-all ${selected === color ? 'ring-2 ring-offset-2 ring-[#C8A96E] dark:ring-offset-[#13151A] scale-105' : 'opacity-70 hover:opacity-100'}`;
+        btn.style.backgroundColor = color;
+        btn.addEventListener('click', () => {
+          document.getElementById('block-color-input').value = color;
+          renderColorPicker(color);
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    // =========================================================
+    // 4. VIEW & NAVIGATION MANAGEMENT
+    // =========================================================
+    function updateNavActive(activeTab) {
+      const deskBlocks = document.getElementById('nav-desk-blocks');
+      const deskStudy = document.getElementById('nav-desk-study');
+
+      const activeClasses = ['text-zinc-900', 'dark:text-[#F3F4F6]', 'bg-zinc-200/70', 'dark:bg-white/[0.08]'];
+      const inactiveClasses = ['text-zinc-600', 'dark:text-zinc-400', 'hover:text-zinc-900', 'dark:hover:text-[#F3F4F6]'];
+
+      [deskBlocks, deskStudy].forEach(el => {
+        if (!el) return;
+        el.classList.remove(...activeClasses, ...inactiveClasses);
+      });
+
+      if (activeTab === 'study') {
+        deskStudy?.classList.add(...activeClasses);
+        deskBlocks?.classList.add(...inactiveClasses);
+      } else {
+        deskBlocks?.classList.add(...activeClasses);
+        deskStudy?.classList.add(...inactiveClasses);
+      }
+
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const isMatch = btn.dataset.nav === activeTab;
+        btn.classList.toggle('text-[#B59252]', isMatch);
+        btn.classList.toggle('dark:text-[#C8A96E]', isMatch);
+        btn.classList.toggle('text-zinc-500', !isMatch);
+        btn.classList.toggle('dark:text-zinc-400', !isMatch);
+      });
+    }
+
+    function showView(viewId) {
+      ['view-dashboard', 'view-block-detail', 'view-study'].forEach(id => {
+        document.getElementById(id).classList.toggle('hidden', id !== viewId);
+      });
+      updateNavActive(viewId === 'view-study' ? 'study' : 'blocks');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      lucide.createIcons();
+    }
+
+    document.getElementById('btn-home').addEventListener('click', () => {
+      currentBlockId = null;
+      showView('view-dashboard');
+    });
+
+    document.getElementById('btn-back-dashboard').addEventListener('click', () => {
+      currentBlockId = null;
+      showView('view-dashboard');
+    });
+
+    document.querySelectorAll('[data-nav]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.nav === 'blocks') {
+          currentBlockId = null;
+          showView('view-dashboard');
+        } else if (btn.dataset.nav === 'study') {
+          const targetBlock = blocks.find(b => b.id === currentBlockId) || blocks.find(b => (b.cards || []).length > 0);
+          if (targetBlock) {
+            currentBlockId = targetBlock.id;
+            startStudySession();
+          } else {
+            showToast('Adicione flashcards a um bloco para iniciar o estudo.', 'info');
+            showView('view-dashboard');
+          }
+        }
+      });
+    });
+
+    document.getElementById('btn-mobile-quick-add').addEventListener('click', () => {
+      const inDetail = !document.getElementById('view-block-detail').classList.contains('hidden');
+      if (inDetail && currentBlockId) {
+        openNewCardModal();
+      } else {
+        openNewBlockModal();
+      }
+    });
+
+    // =========================================================
+    // 5. FIREBASE REAL-TIME SYNC + GRACEFUL FALLBACK
+    // =========================================================
+    function sortAndRenderBlocks() {
+      blocks.sort((a, b) => {
+        const orderA = typeof a.order === 'number' ? a.order : Number.MAX_SAFE_INTEGER;
+        const orderB = typeof b.order === 'number' ? b.order : Number.MAX_SAFE_INTEGER;
+        if (orderA !== orderB) return orderA - orderB;
+        return (b.updatedAt || 0) - (a.updatedAt || 0);
+      });
+      renderDashboard();
+      if (currentBlockId && !document.getElementById('view-block-detail').classList.contains('hidden')) {
+        const exists = blocks.find(b => b.id === currentBlockId);
+        if (exists) renderBlockDetail(currentBlockId);
+        else showView('view-dashboard');
+      }
+    }
+
+    async function initFirebase() {
+      try {
+        if (!firebaseConfig || !firebaseConfig.apiKey) {
+          throw new Error('Firebase config unavailable in preview.');
+        }
+        app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          user = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          user = cred.user;
+        }
+        userId = user.uid;
+        isCloudConnected = true;
+
+        document.getElementById('account-userid-input').value = userId;
+        document.getElementById('sync-status').innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> ao vivo';
+
+        const blocksCol = collection(db, 'artifacts', appId, 'users', userId, 'blocks');
+        onSnapshot(blocksCol, (snapshot) => {
+          blocks = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+          sortAndRenderBlocks();
+          document.getElementById('auth-loading').classList.add('hidden');
+        }, (err) => {
+          console.error(err);
+          showToast('Erro ao sincronizar na nuvem.', 'error');
+          document.getElementById('auth-loading').classList.add('hidden');
+        });
+      } catch (err) {
+        console.warn('Running in local session mode:', err.message || err);
+        isCloudConnected = false;
+        userId = 'sessao-local-' + uid().slice(0, 6);
+        document.getElementById('account-userid-input').value = userId;
+        document.getElementById('sync-status').innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-[#C8A96E]"></span> local';
+        document.getElementById('modal-sync-dot').className = 'w-2 h-2 rounded-full bg-[#C8A96E] mt-1 shrink-0';
+        document.getElementById('modal-sync-desc').textContent = 'Modo de sessão ativo. Quando conectado ao ambiente com nuvem, suas alterações sincronizam automaticamente.';
+        sortAndRenderBlocks();
+        document.getElementById('auth-loading').classList.add('hidden');
+      }
+    }
+
+    async function saveBlockToCloud(block) {
+      const payload = { ...block, updatedAt: Date.now() };
+      const idx = blocks.findIndex(b => b.id === payload.id);
+      if (idx >= 0) blocks[idx] = payload;
+      else blocks.unshift(payload);
+
+      if (!isCloudConnected || !user || !db) {
+        sortAndRenderBlocks();
+        return;
+      }
+      const ref = doc(db, 'artifacts', appId, 'users', userId, 'blocks', payload.id);
+      await setDoc(ref, payload);
+    }
+
+    async function deleteBlockFromCloud(blockId) {
+      blocks = blocks.filter(b => b.id !== blockId);
+      if (!isCloudConnected || !user || !db) {
+        sortAndRenderBlocks();
+        return;
+      }
+      const ref = doc(db, 'artifacts', appId, 'users', userId, 'blocks', blockId);
+      await deleteDoc(ref);
+    }
+
+    document.getElementById('btn-open-account').addEventListener('click', () => openModal('modal-account'));
+    document.getElementById('btn-copy-userid').addEventListener('click', () => {
+      const input = document.getElementById('account-userid-input');
+      input.select();
+      try {
+        document.execCommand('copy');
+        showToast('Identificador copiado.');
+      } catch {
+        showToast('Não foi possível copiar.', 'error');
+      }
+    });
+
+    // =========================================================
+    // 6. SAMPLE DATA
+    // =========================================================
+    async function loadSampleBlocks() {
+      const now = Date.now();
+      const samples = [
+        {
+          id: uid(),
+          title: 'Sistemas & Arquitetura',
+          category: 'Engenharia',
+          description: 'Fundamentos de consistência, caches, filas e resiliência.',
+          color: '#C8A96E',
+          updatedAt: now,
+          cards: [
+            {
+              id: uid(),
+              front: 'O que garante a idempotência de um endpoint HTTP POST/PUT?',
+              back: 'Repetir a mesma requisição com a mesma chave produz exatamente o mesmo efeito de estado sem duplicar operações.',
+              hint: 'Pense em pagamentos ou reenvio após timeout de rede.',
+              tags: ['api', 'resiliência'],
+              status: 'good'
+            },
+            {
+              id: uid(),
+              front: 'Diferença entre cache write-through e write-behind',
+              back: 'Write-through grava no cache e no banco de forma síncrona; write-behind grava no cache e persiste no banco de forma assíncrona.',
+              hint: 'Latência de escrita vs. consistência imediata.',
+              tags: ['cache', 'performance'],
+              status: 'new'
+            },
+            {
+              id: uid(),
+              front: 'Qual o papel de um Circuit Breaker em microsserviços?',
+              back: 'Interromper chamadas para um serviço degradado após falhas consecutivas, evitando cascata de timeouts e liberando recursos.',
+              hint: 'Estados: fechado, aberto e semi-aberto.',
+              tags: ['arquitetura'],
+              status: 'mastered'
+            }
+          ]
+        },
+        {
+          id: uid(),
+          title: 'Vocabulário & Expressões',
+          category: 'Idiomas',
+          description: 'Termos precisos para leitura técnica e conversação.',
+          color: '#10B981',
+          updatedAt: now - 1000,
+          cards: [
+            {
+              id: uid(),
+              front: 'Nuance',
+              back: 'Sutil diferença de significado, tom, expressão ou contexto.',
+              hint: 'Detalhes finos que mudam o sentido.',
+              tags: ['precisão', 'leitura'],
+              status: 'easy'
+            },
+            {
+              id: uid(),
+              front: 'To streamline',
+              back: 'Otimizar, simplificar ou tornar um processo mais direto e eficiente.',
+              hint: 'Remover gargalos e etapas redundantes.',
+              tags: ['produtividade'],
+              status: 'new'
+            }
+          ]
+        }
+      ];
+
+      for (const b of samples) {
+        await saveBlockToCloud(b);
+      }
+      showToast('Blocos de exemplo carregados.');
+    }
+
+    document.getElementById('btn-load-samples').addEventListener('click', loadSampleBlocks);
+    document.getElementById('btn-empty-samples').addEventListener('click', loadSampleBlocks);
+
+    // =========================================================
+    // 7. DASHBOARD RENDERING & BLOCK CRUD
+    // =========================================================
+    function renderDashboard() {
+      const query = document.getElementById('search-blocks').value.trim().toLowerCase();
+      const filtered = blocks.filter(b =>
+        (b.title || '').toLowerCase().includes(query) ||
+        (b.category || '').toLowerCase().includes(query) ||
+        (b.description || '').toLowerCase().includes(query)
+      );
+
+      const totalCards = blocks.reduce((acc, b) => acc + (b.cards ? b.cards.length : 0), 0);
+      let globalMastery = 0;
+      if (totalCards > 0) {
+        const totalScore = blocks.reduce((acc, b) => {
+          return acc + (b.cards || []).reduce((cAcc, c) => cAcc + (MASTERY_WEIGHTS[c.status] ?? 0), 0);
+        }, 0);
+        globalMastery = Math.round((totalScore / totalCards) * 100);
+      }
+
+      document.getElementById('stat-total-blocks').textContent = blocks.length;
+      document.getElementById('stat-total-cards').textContent = totalCards;
+      document.getElementById('stat-global-mastery').textContent = `${globalMastery}%`;
+      const streakEl = document.getElementById('stat-streak');
+      if (streakEl) streakEl.textContent = `${streakData.count || 0}d`;
+
+      const samplesBtn = document.getElementById('btn-load-samples');
+      samplesBtn.classList.toggle('hidden', blocks.length > 0);
+      samplesBtn.classList.toggle('inline-flex', blocks.length === 0);
+
+      const grid = document.getElementById('blocks-grid');
+      const empty = document.getElementById('blocks-empty');
+
+      if (!filtered.length) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = filtered.map(b => {
+        const count = b.cards ? b.cards.length : 0;
+        const mastery = getMasteryPercent(b);
+        const color = b.color || '#C8A96E';
+        const category = b.category || 'Geral';
+
+        return `
+          <article data-block-id="${b.id}" class="block-card group rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#191C22] p-5 hover:border-[#C8A96E]/60 transition-all cursor-pointer flex flex-col justify-between gap-5">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${color}"></span>
+                  ${escapeHtml(category)}
+                </span>
+                <span class="font-mono text-[10px] px-2 py-0.5 rounded-md border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#13151A] text-zinc-600 dark:text-zinc-300">${count} ${count === 1 ? 'card' : 'cards'}</span>
+              </div>
+              <h3 class="text-base font-semibold text-zinc-900 dark:text-[#F3F4F6] group-hover:text-[#B59252] dark:group-hover:text-[#C8A96E] transition-colors truncate">${escapeHtml(b.title)}</h3>
+              <p class="text-xs text-zinc-500 dark:text-zinc-400 line-clamp-2 leading-relaxed">${escapeHtml(b.description || 'Sem descrição definida.')}</p>
+            </div>
+
+            <div class="space-y-3.5">
+              <div>
+                <div class="flex items-center justify-between font-mono text-[10px] mb-1.5">
+                  <span class="text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">Domínio</span>
+                  <span class="font-semibold text-zinc-800 dark:text-zinc-200">${mastery}%</span>
+                </div>
+                <div class="h-1.5 w-full bg-zinc-100 dark:bg-white/[0.07] rounded-full overflow-hidden">
+                  <div class="h-full transition-all duration-300" style="width: ${mastery}%; background-color: ${color}"></div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between pt-3 border-t border-zinc-100 dark:border-white/[0.06]">
+                <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-[#F3F4F6] transition-colors">Abrir bloco &rarr;</span>
+                ${count > 0 ? `<button data-quick-study="${b.id}" class="h-8 px-3 rounded-lg bg-[#C8A96E]/15 hover:bg-[#C8A96E] text-[#8C6D36] dark:text-[#C8A96E] hover:text-[#0C0D10] text-xs font-semibold transition-colors">Revisar agora</button>` : ''}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.block-card').forEach(card => {
+        card.addEventListener('click', (e) => {
+          const quickBtn = e.target.closest('[data-quick-study]');
+          if (quickBtn) {
+            e.stopPropagation();
+            currentBlockId = quickBtn.dataset.quickStudy;
+            startStudySession();
+            return;
+          }
+          currentBlockId = card.dataset.blockId;
+          document.getElementById('filter-card-status').value = 'all';
+          document.getElementById('filter-card-tag').value = 'all';
+          document.getElementById('search-cards').value = '';
+          renderBlockDetail(currentBlockId);
+          showView('view-block-detail');
+        });
+      });
+
+      lucide.createIcons();
+    }
+
+    document.getElementById('search-blocks').addEventListener('input', renderDashboard);
+
+    function openNewBlockModal() {
+      document.getElementById('modal-block-title').textContent = 'Novo bloco';
+      document.getElementById('block-id-input').value = '';
+      document.getElementById('block-title-input').value = '';
+      document.getElementById('block-category-input').value = '';
+      document.getElementById('block-desc-input').value = '';
+      document.getElementById('block-color-input').value = BLOCK_COLORS[0];
+      document.getElementById('block-reorder-row').classList.add('hidden');
+      renderColorPicker(BLOCK_COLORS[0]);
+      openModal('modal-block');
+      setTimeout(() => document.getElementById('block-title-input').focus(), 80);
+    }
+
+    document.getElementById('btn-new-block').addEventListener('click', openNewBlockModal);
+    document.getElementById('btn-empty-new-block').addEventListener('click', openNewBlockModal);
+
+    function updateReorderButtons(blockId) {
+      const idx = blocks.findIndex(x => x.id === blockId);
+      const row = document.getElementById('block-reorder-row');
+      if (idx < 0 || blocks.length < 2) {
+        row.classList.add('hidden');
+        return;
+      }
+      row.classList.remove('hidden');
+      document.getElementById('btn-move-block-up').disabled = idx === 0;
+      document.getElementById('btn-move-block-down').disabled = idx === blocks.length - 1;
+    }
+
+    async function reorderBlock(blockId, direction) {
+      const idx = blocks.findIndex(x => x.id === blockId);
+      const targetIdx = idx + direction;
+      if (idx < 0 || targetIdx < 0 || targetIdx >= blocks.length) return;
+
+      const temp = blocks[idx];
+      blocks[idx] = blocks[targetIdx];
+      blocks[targetIdx] = temp;
+
+      for (let i = 0; i < blocks.length; i++) {
+        blocks[i].order = i;
+        await saveBlockToCloud(blocks[i]);
+      }
+      updateReorderButtons(blockId);
+      showToast('Ordem dos blocos atualizada.', 'info');
+    }
+
+    document.getElementById('btn-move-block-up').addEventListener('click', () => {
+      const id = document.getElementById('block-id-input').value;
+      if (id) reorderBlock(id, -1);
+    });
+    document.getElementById('btn-move-block-down').addEventListener('click', () => {
+      const id = document.getElementById('block-id-input').value;
+      if (id) reorderBlock(id, 1);
+    });
+
+    document.getElementById('btn-edit-current-block').addEventListener('click', () => {
+      const b = blocks.find(x => x.id === currentBlockId);
+      if (!b) return;
+      document.getElementById('modal-block-title').textContent = 'Editar bloco';
+      document.getElementById('block-id-input').value = b.id;
+      document.getElementById('block-title-input').value = b.title || '';
+      document.getElementById('block-category-input').value = b.category || '';
+      document.getElementById('block-desc-input').value = b.description || '';
+      document.getElementById('block-color-input').value = b.color || BLOCK_COLORS[0];
+      renderColorPicker(b.color || BLOCK_COLORS[0]);
+      updateReorderButtons(b.id);
+      openModal('modal-block');
+    });
+
+    document.getElementById('btn-duplicate-current-block').addEventListener('click', async () => {
+      const b = blocks.find(x => x.id === currentBlockId);
+      if (!b) return;
+      const copy = {
+        ...b,
+        id: uid(),
+        title: `${b.title} (Cópia)`,
+        cards: (b.cards || []).map(c => ({ ...c, id: uid() })),
+        updatedAt: Date.now()
+      };
+      await saveBlockToCloud(copy);
+      currentBlockId = copy.id;
+      renderBlockDetail(currentBlockId);
+      showToast('Bloco duplicado.');
+    });
+
+    document.getElementById('form-block').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('block-id-input').value || uid();
+      const title = document.getElementById('block-title-input').value.trim();
+      const category = document.getElementById('block-category-input').value.trim() || 'Geral';
+      const description = document.getElementById('block-desc-input').value.trim();
+      const color = document.getElementById('block-color-input').value;
+
+      const existing = blocks.find(x => x.id === id);
+      const blockData = {
+        id,
+        title,
+        category,
+        description,
+        color,
+        cards: existing ? (existing.cards || []) : [],
+        updatedAt: Date.now()
+      };
+
+      await saveBlockToCloud(blockData);
+      closeModal('modal-block');
+      showToast(existing ? 'Bloco atualizado.' : 'Bloco criado.');
+    });
+
+    document.getElementById('btn-delete-current-block').addEventListener('click', () => {
+      const b = blocks.find(x => x.id === currentBlockId);
+      if (!b) return;
+      askConfirm(
+        'Excluir bloco',
+        `Deseja excluir "${b.title}" e todos os ${(b.cards || []).length} flashcards associados?`,
+        async () => {
+          await deleteBlockFromCloud(b.id);
+          currentBlockId = null;
+          showView('view-dashboard');
+          showToast('Bloco excluído.');
+        }
+      );
+    });
+
+    // Export / Import JSON inside Block Detail
+    document.getElementById('btn-export-block').addEventListener('click', () => {
+      const b = blocks.find(x => x.id === currentBlockId);
+      if (!b) return;
+      const dataStr = JSON.stringify({ title: b.title, category: b.category, description: b.description, cards: b.cards || [] }, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `flashclard-${(b.title || 'bloco').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Bloco exportado em JSON.');
+    });
+
+    document.getElementById('input-import-cards').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const b = blocks.find(x => x.id === currentBlockId);
+      if (!b) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          const incoming = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.cards) ? parsed.cards : null);
+          if (!incoming) throw new Error('Formato inválido');
+          const clean = incoming
+            .filter(c => c && c.front && c.back)
+            .map(c => ({
+              id: uid(),
+              front: String(c.front).trim(),
+              back: String(c.back).trim(),
+              hint: c.hint ? String(c.hint).trim() : '',
+              tags: Array.isArray(c.tags) ? c.tags : [],
+              status: MASTERY_WEIGHTS[c.status] !== undefined ? c.status : 'new'
+            }));
+          if (!clean.length) throw new Error('Sem cartões válidos');
+          b.cards = [...(b.cards || []), ...clean];
+          await saveBlockToCloud(b);
+          showToast(`${clean.length} ${clean.length === 1 ? 'cartão importado' : 'cartões importados'}.`);
+        } catch {
+          showToast('Arquivo JSON inválido.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // =========================================================
+    // 8. BLOCK DETAIL & FLASHCARDS CRUD + FILTERS
+    // =========================================================
+    function populateTagFilter(cards) {
+      const select = document.getElementById('filter-card-tag');
+      const currentVal = select.value;
+      const tagsSet = new Set();
+      (cards || []).forEach(c => (c.tags || []).forEach(t => tagsSet.add(t)));
+      const sortedTags = Array.from(tagsSet).sort((a, b) => a.localeCompare(b));
+
+      select.innerHTML = '<option value="all">Todas as tags</option>' +
+        sortedTags.map(t => `<option value="${escapeHtml(t)}">#${escapeHtml(t)}</option>`).join('');
+
+      if (sortedTags.includes(currentVal)) {
+        select.value = currentVal;
+      } else {
+        select.value = 'all';
+      }
+    }
+
+    function renderBlockDetail(blockId) {
+      const b = blocks.find(x => x.id === blockId);
+      if (!b) return showView('view-dashboard');
+
+      const cards = b.cards || [];
+      const mastery = getMasteryPercent(b);
+      const color = b.color || '#C8A96E';
+
+      populateTagFilter(cards);
+
+      document.getElementById('breadcrumb-block-title').textContent = b.title;
+      document.getElementById('detail-color-bar').style.backgroundColor = color;
+      document.getElementById('detail-category-badge').textContent = b.category || 'Geral';
+      document.getElementById('detail-card-count').textContent = `${cards.length} ${cards.length === 1 ? 'cartão' : 'cartões'}`;
+      document.getElementById('detail-block-title').textContent = b.title;
+      document.getElementById('detail-block-desc').textContent = b.description || 'Sem descrição definida.';
+      document.getElementById('detail-mastery-text').textContent = `${mastery}%`;
+      document.getElementById('detail-mastery-bar').style.width = `${mastery}%`;
+
+      const startBtn = document.getElementById('btn-start-study');
+      startBtn.disabled = cards.length === 0;
+      startBtn.classList.toggle('opacity-40', cards.length === 0);
+      startBtn.classList.toggle('cursor-not-allowed', cards.length === 0);
+
+      const query = document.getElementById('search-cards').value.trim().toLowerCase();
+      const statusFilter = document.getElementById('filter-card-status').value;
+      const tagFilter = document.getElementById('filter-card-tag').value;
+
+      const filtered = cards.filter(c => {
+        const matchesQuery = !query ||
+          (c.front || '').toLowerCase().includes(query) ||
+          (c.back || '').toLowerCase().includes(query) ||
+          (c.tags || []).some(t => t.toLowerCase().includes(query));
+        const matchesStatus = statusFilter === 'all' || (c.status || 'new') === statusFilter;
+        const matchesTag = tagFilter === 'all' || (c.tags || []).includes(tagFilter);
+        return matchesQuery && matchesStatus && matchesTag;
+      });
+
+      const list = document.getElementById('cards-list');
+      const empty = document.getElementById('cards-empty');
+
+      if (!filtered.length) {
+        list.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      const statusMap = {
+        new: ['Novo', 'border-zinc-200 dark:border-white/[0.1] text-zinc-500 dark:text-zinc-400'],
+        hard: ['Difícil', 'border-red-300/70 dark:border-red-500/30 text-red-600 dark:text-red-400'],
+        good: ['Bom', 'border-amber-300/70 dark:border-amber-500/30 text-amber-600 dark:text-amber-400'],
+        easy: ['Fácil', 'border-sky-300/70 dark:border-sky-500/30 text-sky-600 dark:text-sky-400'],
+        mastered: ['Dominado', 'border-emerald-300/70 dark:border-emerald-500/30 text-emerald-600 dark:text-emerald-400']
+      };
+
+      list.innerHTML = filtered.map(c => {
+        const [label, cls] = statusMap[c.status] || statusMap.new;
+        const tagsHtml = (c.tags || []).map(t =>
+          `<span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-[#13151A] text-zinc-500 dark:text-zinc-400">#${escapeHtml(t)}</span>`
+        ).join('');
+
+        return `
+          <div class="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#191C22] p-4 flex flex-col justify-between gap-3 hover:border-[#C8A96E]/50 transition-colors">
+            <div class="space-y-1.5">
+              <div class="flex items-start justify-between gap-2">
+                <p class="text-sm font-semibold text-zinc-900 dark:text-[#F3F4F6] break-words">${escapeHtml(c.front)}</p>
+                <span class="shrink-0 font-mono text-[10px] px-2 py-0.5 rounded-md border ${cls}">${label}</span>
+              </div>
+              <p class="text-xs text-zinc-500 dark:text-zinc-400 break-words whitespace-pre-wrap leading-relaxed">${escapeHtml(c.back)}</p>
+              ${c.hint ? `<p class="font-serif italic text-xs text-[#8C6D36] dark:text-[#C8A96E] pt-0.5">Dica: ${escapeHtml(c.hint)}</p>` : ''}
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-zinc-100 dark:border-white/[0.06]">
+              <div class="flex flex-wrap gap-1">${tagsHtml}</div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button data-edit-card="${c.id}" class="h-8 w-8 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-[#F3F4F6] hover:bg-zinc-100 dark:hover:bg-white/[0.06] flex items-center justify-center transition-colors" title="Editar cartão" aria-label="Editar cartão">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button data-delete-card="${c.id}" class="h-8 w-8 rounded-lg text-zinc-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center justify-center transition-colors" title="Excluir cartão" aria-label="Excluir cartão">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      list.querySelectorAll('[data-edit-card]').forEach(btn => {
+        btn.addEventListener('click', () => openEditCardModal(btn.dataset.editCard));
+      });
+      list.querySelectorAll('[data-delete-card]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cardId = btn.dataset.deleteCard;
+          const idx = (b.cards || []).findIndex(c => c.id === cardId);
+          if (idx < 0) return;
+          const removed = b.cards.splice(idx, 1)[0];
+          saveBlockToCloud(b);
+          showToast('Cartão excluído.', 'info', async () => {
+            const target = blocks.find(x => x.id === b.id);
+            if (!target) return;
+            target.cards = target.cards || [];
+            target.cards.splice(Math.min(idx, target.cards.length), 0, removed);
+            await saveBlockToCloud(target);
+            showToast('Cartão restaurado.');
+          });
+        });
+      });
+
+      lucide.createIcons();
+    }
+
+    document.getElementById('search-cards').addEventListener('input', () => {
+      if (currentBlockId) renderBlockDetail(currentBlockId);
+    });
+    document.getElementById('filter-card-status').addEventListener('change', () => {
+      if (currentBlockId) renderBlockDetail(currentBlockId);
+    });
+    document.getElementById('filter-card-tag').addEventListener('change', () => {
+      if (currentBlockId) renderBlockDetail(currentBlockId);
+    });
+
+    function setCardModalBatchMode(enabled) {
+      cardModalBatchMode = enabled;
+      document.getElementById('card-single-fields').classList.toggle('hidden', enabled);
+      document.getElementById('card-batch-fields').classList.toggle('hidden', !enabled);
+      document.getElementById('card-front-input').required = !enabled;
+      document.getElementById('card-back-input').required = !enabled;
+      document.getElementById('batch-toggle-label').textContent = enabled ? 'Voltar ao modo simples' : 'Colar várias fichas';
+      document.getElementById('btn-submit-card').textContent = enabled ? 'Adicionar fichas' : 'Salvar cartão';
+      if (enabled) {
+        setTimeout(() => {
+          const batchInput = document.getElementById('card-batch-input');
+          batchInput.focus();
+          autoResizeTextarea(batchInput);
+        }, 40);
+      } else {
+        setTimeout(() => {
+          const frontInput = document.getElementById('card-front-input');
+          frontInput.focus();
+          autoResizeTextarea(frontInput);
+        }, 40);
+      }
+    }
+
+    function updateSessionCounterBadge() {
+      const badge = document.getElementById('card-session-counter');
+      if (sessionCardsAdded > 0 && !document.getElementById('card-id-input').value) {
+        badge.textContent = `+${sessionCardsAdded} ${sessionCardsAdded === 1 ? 'adicionado' : 'adicionados'}`;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function openNewCardModal() {
+      sessionCardsAdded = 0;
+      document.getElementById('modal-card-title').textContent = 'Novo flashcard';
+      document.getElementById('card-id-input').value = '';
+      document.getElementById('card-front-input').value = '';
+      document.getElementById('card-back-input').value = '';
+      document.getElementById('card-hint-input').value = '';
+      document.getElementById('card-tags-input').value = '';
+      document.getElementById('card-batch-input').value = '';
+      document.getElementById('card-move-block-wrap').classList.add('hidden');
+      document.getElementById('btn-toggle-batch-mode').classList.remove('hidden');
+      updateSessionCounterBadge();
+      setCardModalBatchMode(false);
+      openModal('modal-card');
+      setTimeout(() => {
+        ['card-front-input', 'card-back-input', 'card-hint-input'].forEach(id => autoResizeTextarea(document.getElementById(id)));
+        document.getElementById('card-front-input').focus();
+      }, 80);
+    }
+
+    function openEditCardModal(cardId) {
+      const b = blocks.find(x => x.id === currentBlockId);
+      const c = b?.cards?.find(x => x.id === cardId);
+      if (!c) return;
+      document.getElementById('modal-card-title').textContent = 'Editar flashcard';
+      document.getElementById('card-id-input').value = c.id;
+      document.getElementById('card-front-input').value = c.front || '';
+      document.getElementById('card-back-input').value = c.back || '';
+      document.getElementById('card-hint-input').value = c.hint || '';
+      document.getElementById('card-tags-input').value = (c.tags || []).join(', ');
+      document.getElementById('card-session-counter').classList.add('hidden');
+      document.getElementById('btn-toggle-batch-mode').classList.add('hidden');
+
+      const moveWrap = document.getElementById('card-move-block-wrap');
+      const moveSelect = document.getElementById('card-move-block-select');
+      if (blocks.length > 1) {
+        moveSelect.innerHTML = blocks.map(bl =>
+          `<option value="${bl.id}" ${bl.id === currentBlockId ? 'selected' : ''}>${escapeHtml(bl.title)}</option>`
+        ).join('');
+        moveWrap.classList.remove('hidden');
+      } else {
+        moveWrap.classList.add('hidden');
+      }
+
+      setCardModalBatchMode(false);
+      openModal('modal-card');
+      setTimeout(() => {
+        ['card-front-input', 'card-back-input', 'card-hint-input'].forEach(id => autoResizeTextarea(document.getElementById(id)));
+      }, 80);
+    }
+
+    document.getElementById('btn-toggle-batch-mode').addEventListener('click', () => {
+      setCardModalBatchMode(!cardModalBatchMode);
+    });
+
+    document.getElementById('btn-new-card').addEventListener('click', openNewCardModal);
+    document.getElementById('btn-empty-new-card').addEventListener('click', openNewCardModal);
+
+    document.getElementById('form-card').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const b = blocks.find(x => x.id === currentBlockId);
+      if (!b) return;
+
+      // Batch import mode (Frente :: Verso)
+      if (cardModalBatchMode) {
+        const raw = document.getElementById('card-batch-input').value || '';
+        const lines = raw.split('\n');
+        let added = 0;
+        let skipped = 0;
+        b.cards = b.cards || [];
+
+        lines.forEach(line => {
+          const sepIdx = line.indexOf('::');
+          if (sepIdx < 0) {
+            if (line.trim()) skipped++;
+            return;
+          }
+          const front = line.slice(0, sepIdx).trim();
+          const back = line.slice(sepIdx + 2).trim();
+          if (!front || !back) {
+            skipped++;
+            return;
+          }
+          b.cards.push({ id: uid(), front, back, hint: '', tags: [], status: 'new' });
+          added++;
+        });
+
+        if (!added) {
+          showToast('Nenhuma linha válida no formato Frente :: Verso.', 'error');
+          return;
+        }
+        await saveBlockToCloud(b);
+        closeModal('modal-card');
+        showToast(`${added} ${added === 1 ? 'ficha adicionada' : 'fichas adicionadas'}${skipped ? ` · ${skipped} ignoradas` : ''}.`);
+        return;
+      }
+
+      const id = document.getElementById('card-id-input').value || uid();
+      const front = document.getElementById('card-front-input').value.trim();
+      const back = document.getElementById('card-back-input').value.trim();
+      const hint = document.getElementById('card-hint-input').value.trim();
+      const tags = document.getElementById('card-tags-input').value
+        .split(',')
+        .map(t => t.trim())
+        .filter(Boolean);
+
+      b.cards = b.cards || [];
+      const idx = b.cards.findIndex(c => c.id === id);
+
+      if (idx >= 0) {
+        const updatedCard = { ...b.cards[idx], front, back, hint, tags };
+        const moveSelect = document.getElementById('card-move-block-select');
+        const targetBlockId = (!document.getElementById('card-move-block-wrap').classList.contains('hidden') && moveSelect.value) ? moveSelect.value : currentBlockId;
+
+        if (targetBlockId !== currentBlockId) {
+          const targetBlock = blocks.find(x => x.id === targetBlockId);
+          if (targetBlock) {
+            b.cards.splice(idx, 1);
+            targetBlock.cards = targetBlock.cards || [];
+            targetBlock.cards.push(updatedCard);
+            await saveBlockToCloud(b);
+            await saveBlockToCloud(targetBlock);
+            closeModal('modal-card');
+            showToast(`Cartão movido para "${targetBlock.title}".`);
+            return;
+          }
+        }
+
+        b.cards[idx] = updatedCard;
+        await saveBlockToCloud(b);
+        closeModal('modal-card');
+        showToast('Cartão salvo.');
+      } else {
+        // Continuous card creation: keep modal open & clear fields
+        b.cards.push({ id, front, back, hint, tags, status: 'new' });
+        await saveBlockToCloud(b);
+        sessionCardsAdded++;
+        updateSessionCounterBadge();
+        document.getElementById('card-front-input').value = '';
+        document.getElementById('card-back-input').value = '';
+        document.getElementById('card-hint-input').value = '';
+        ['card-front-input', 'card-back-input', 'card-hint-input'].forEach(fid => autoResizeTextarea(document.getElementById(fid)));
+        document.getElementById('card-front-input').focus();
+        showToast('Cartão adicionado. Continue criando!');
+      }
+    });
+
+    // Auto-resize textareas and Ctrl+Enter / Cmd+Enter submit inside modal-card
+    document.getElementById('modal-card').addEventListener('input', (e) => {
+      if (e.target.classList.contains('autosize')) autoResizeTextarea(e.target);
+    });
+    document.getElementById('modal-card').addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('form-card').requestSubmit();
+      }
+    });
+
+    // =========================================================
+    // 9. FOCUSED STUDY MODE + SWIPE GESTURES
+    // =========================================================
+    function startStudySession(customQueue = null) {
+      const b = blocks.find(x => x.id === currentBlockId);
+      if (!b) return;
+      const source = customQueue ? [...customQueue] : [...(b.cards || [])];
+      if (!source.length) return;
+
+      studyQueue = source;
+      if (studyShuffled && !customQueue) shuffleArray(studyQueue);
+      studyIndex = 0;
+      studyFlipped = false;
+      studyTransitioning = false;
+      studyMissedCards = [];
+      studyStats = { hard: 0, good: 0, easy: 0, mastered: 0 };
+
+      document.getElementById('study-block-title').textContent = customQueue ? `${b.title} · repescagem` : b.title;
+      document.getElementById('study-active-stage').classList.remove('hidden');
+      document.getElementById('study-summary').classList.add('hidden');
+      renderStudyCard();
+      showView('view-study');
+    }
+
+    function resetSwipeBadges() {
+      const ok = document.getElementById('swipe-badge-ok');
+      const no = document.getElementById('swipe-badge-no');
+      if (ok) ok.style.opacity = '0';
+      if (no) no.style.opacity = '0';
+    }
+
+    function shuffleArray(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+    }
+
+    function flipStudyCard() {
+      if (studyTransitioning) return;
+      studyFlipped = !studyFlipped;
+      document.getElementById('study-card-inner').classList.toggle('rotate-y-180', studyFlipped);
+      document.getElementById('btn-flip-action').classList.toggle('hidden', studyFlipped);
+      document.getElementById('assessment-buttons').classList.toggle('hidden', !studyFlipped);
+    }
+
+    function toggleStudyHint() {
+      const hintEl = document.getElementById('study-hint-text');
+      if (!hintEl || !hintEl.textContent) return;
+      hintEl.classList.toggle('hidden');
+    }
+
+    function renderStudyCard() {
+      const card = studyQueue[studyIndex];
+      if (!card) return;
+
+      studyFlipped = false;
+      studyTransitioning = false;
+      const container = document.getElementById('study-card-container');
+      container.classList.remove('flying', 'springing', 'dragging');
+      container.style.transform = '';
+      container.style.opacity = '1';
+      resetSwipeBadges();
+
+      document.getElementById('study-card-inner').classList.remove('rotate-y-180');
+      document.getElementById('btn-flip-action').classList.remove('hidden');
+      document.getElementById('assessment-buttons').classList.add('hidden');
+
+      const total = studyQueue.length;
+      const current = studyIndex + 1;
+      document.getElementById('study-counter').textContent = `${String(current).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+      document.getElementById('study-progress-bar').style.width = `${Math.round((current / total) * 100)}%`;
+
+      document.getElementById('study-front-text').textContent = card.front || '';
+      document.getElementById('study-back-text').textContent = card.back || '';
+
+      const tagsWrap = document.getElementById('study-front-tags');
+      tagsWrap.innerHTML = (card.tags || []).map(t =>
+        `<span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-[#13151A] text-zinc-500 dark:text-zinc-400">#${escapeHtml(t)}</span>`
+      ).join('');
+
+      const hintBtn = document.getElementById('btn-show-hint');
+      const hintText = document.getElementById('study-hint-text');
+      const backHint = document.getElementById('study-back-hint');
+
+      if (card.hint && card.hint.trim()) {
+        hintBtn.classList.remove('hidden');
+        hintText.textContent = card.hint.trim();
+        hintText.classList.add('hidden');
+        backHint.textContent = `Dica: ${card.hint.trim()}`;
+        backHint.classList.remove('hidden');
+      } else {
+        hintBtn.classList.add('hidden');
+        hintText.textContent = '';
+        hintText.classList.add('hidden');
+        backHint.textContent = '';
+        backHint.classList.add('hidden');
+      }
+
+      const statusLabels = { new: 'Novo', hard: 'Difícil', good: 'Bom', easy: 'Fácil', mastered: 'Dominado' };
+      document.getElementById('study-card-status-badge').textContent = statusLabels[card.status] || 'Novo';
+
+      document.getElementById('btn-prev-card').disabled = studyIndex === 0;
+      document.getElementById('btn-prev-card').classList.toggle('opacity-40', studyIndex === 0);
+      document.getElementById('btn-next-card').disabled = studyIndex >= total - 1;
+      document.getElementById('btn-next-card').classList.toggle('opacity-40', studyIndex >= total - 1);
+
+      lucide.createIcons();
+    }
+
+    async function rateCurrentCard(rating, swipeDirection = 0) {
+      if (studyTransitioning) return;
+      const card = studyQueue[studyIndex];
+      const b = blocks.find(x => x.id === currentBlockId);
+      if (!card || !b) return;
+
+      studyTransitioning = true;
+      card.status = rating;
+      studyStats[rating] = (studyStats[rating] || 0) + 1;
+      if (rating === 'hard') {
+        if (!studyMissedCards.some(c => c.id === card.id)) studyMissedCards.push(card);
+        buzz([10, 40, 10]);
+      } else {
+        buzz(12);
+      }
+
+      const idx = b.cards.findIndex(c => c.id === card.id);
+      if (idx >= 0) b.cards[idx].status = rating;
+      await saveBlockToCloud(b);
+
+      const container = document.getElementById('study-card-container');
+      const advance = () => {
+        if (studyIndex < studyQueue.length - 1) {
+          studyIndex++;
+          renderStudyCard();
+        } else {
+          studyTransitioning = false;
+          recordStudyStreak();
+          document.getElementById('study-active-stage').classList.add('hidden');
+          document.getElementById('study-summary').classList.remove('hidden');
+          document.getElementById('sum-hard').textContent = studyStats.hard;
+          document.getElementById('sum-good').textContent = studyStats.good;
+          document.getElementById('sum-easy').textContent = studyStats.easy;
+          document.getElementById('sum-mastered').textContent = studyStats.mastered;
+          const retryBtn = document.getElementById('btn-retry-missed');
+          if (studyMissedCards.length > 0) {
+            retryBtn.textContent = `Refazer apenas os que errei (${studyMissedCards.length})`;
+            retryBtn.classList.remove('hidden');
+          } else {
+            retryBtn.classList.add('hidden');
+          }
+          lucide.createIcons();
+        }
+      };
+
+      if (swipeDirection !== 0 && container) {
+        container.classList.remove('springing', 'dragging');
+        container.classList.add('flying');
+        container.style.transform = `translateX(${swipeDirection * window.innerWidth * 1.1}px) rotate(${swipeDirection * 14}deg)`;
+        container.style.opacity = '0';
+        setTimeout(advance, 280);
+      } else {
+        advance();
+      }
+    }
+
+    document.getElementById('btn-start-study').addEventListener('click', () => startStudySession());
+    document.getElementById('btn-retry-missed').addEventListener('click', () => {
+      if (studyMissedCards.length > 0) startStudySession(studyMissedCards);
+    });
+    document.getElementById('btn-restart-study').addEventListener('click', () => {
+      startStudySession();
+      showToast('Sessão reiniciada.', 'info');
+    });
+    document.getElementById('btn-reset-session').addEventListener('click', () => {
+      startStudySession();
+      showToast('Sessão reiniciada.', 'info');
+    });
+    document.getElementById('btn-exit-study').addEventListener('click', () => {
+      renderBlockDetail(currentBlockId);
+      showView('view-block-detail');
+    });
+    document.getElementById('btn-summary-back').addEventListener('click', () => {
+      renderBlockDetail(currentBlockId);
+      showView('view-block-detail');
+    });
+
+    // Pointer/Touch Swipe Gesture Controller
+    (function setupStudySwipe() {
+      const container = document.getElementById('study-card-container');
+      let startX = 0, startY = 0, startT = 0, dx = 0, dy = 0, axis = null, dragging = false, activePid = null;
+
+      function threshold() {
+        return Math.min(110, (container.offsetWidth || 320) * 0.28);
+      }
+      function paint(x) {
+        container.style.transform = `translateX(${x}px) rotate(${x / 28}deg)`;
+        if (!studyFlipped) return;
+        const p = Math.min(Math.abs(x) / threshold(), 1);
+        document.getElementById('swipe-badge-ok').style.opacity = x > 6 ? p : 0;
+        document.getElementById('swipe-badge-no').style.opacity = x < -6 ? p : 0;
+      }
+      function springBack() {
+        container.classList.add('springing');
+        container.style.transform = '';
+        resetSwipeBadges();
+        setTimeout(() => container.classList.remove('springing'), 330);
+      }
+
+      container.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('#btn-show-hint')) return;
+        if (studyTransitioning) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        activePid = e.pointerId;
+        startX = e.clientX;
+        startY = e.clientY;
+        startT = Date.now();
+        dx = 0; dy = 0; axis = null; dragging = true;
+        container.classList.remove('springing', 'flying');
+        container.classList.add('dragging');
+        try { container.setPointerCapture(e.pointerId); } catch {}
+      });
+
+      container.addEventListener('pointermove', (e) => {
+        if (!dragging || e.pointerId !== activePid) return;
+        dx = e.clientX - startX;
+        dy = e.clientY - startY;
+        if (!axis && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+          axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+        }
+        if (axis !== 'x') return;
+        if (e.cancelable) e.preventDefault();
+        paint(studyFlipped ? dx : dx * 0.16);
+      });
+
+      function endDrag(canceled) {
+        if (!dragging) return;
+        dragging = false;
+        activePid = null;
+        container.classList.remove('dragging');
+        const moved = Math.abs(dx) > 8 || Math.abs(dy) > 8;
+        const quick = (Date.now() - startT) < 300;
+        if (canceled) { springBack(); return; }
+        if (!moved) { flipStudyCard(); return; }
+        if (axis !== 'x') { springBack(); return; }
+        if (!studyFlipped) { springBack(); flipStudyCard(); return; }
+        if (Math.abs(dx) > threshold() || (quick && Math.abs(dx) > 48)) {
+          const isRight = dx > 0;
+          rateCurrentCard(isRight ? 'good' : 'hard', isRight ? 1 : -1);
+        } else {
+          springBack();
+        }
+      }
+
+      container.addEventListener('pointerup', (e) => {
+        if (e.pointerId !== activePid) return;
+        try { container.releasePointerCapture(e.pointerId); } catch {}
+        endDrag(false);
+      });
+      container.addEventListener('pointercancel', (e) => {
+        if (e.pointerId === activePid) endDrag(true);
+      });
+    })();
+
+    document.getElementById('btn-flip-action').addEventListener('click', flipStudyCard);
+
+    document.getElementById('btn-show-hint').addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleStudyHint();
+    });
+
+    document.querySelectorAll('.btn-rate').forEach(btn => {
+      btn.addEventListener('click', () => rateCurrentCard(btn.dataset.rating));
+    });
+
+    document.getElementById('btn-prev-card').addEventListener('click', () => {
+      if (studyIndex > 0) {
+        studyIndex--;
+        renderStudyCard();
+      }
+    });
+    document.getElementById('btn-next-card').addEventListener('click', () => {
+      if (studyIndex < studyQueue.length - 1) {
+        studyIndex++;
+        renderStudyCard();
+      }
+    });
+
+    document.getElementById('btn-toggle-shuffle').addEventListener('click', (e) => {
+      studyShuffled = !studyShuffled;
+      const btn = e.currentTarget;
+      btn.classList.toggle('border-[#C8A96E]', studyShuffled);
+      btn.classList.toggle('text-[#8C6D36]', studyShuffled);
+      btn.classList.toggle('dark:text-[#C8A96E]', studyShuffled);
+      showToast(studyShuffled ? 'Ordem embaralhada.' : 'Ordem original restaurada.', 'info');
+      startStudySession();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('view-study').classList.contains('hidden')) return;
+      if (document.getElementById('study-active-stage').classList.contains('hidden')) return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+
+      const keyLower = (e.key || '').toLowerCase();
+      if (e.code === 'Space' || e.key === 'Enter') {
+        e.preventDefault();
+        flipStudyCard();
+      } else if (keyLower === 'h' && !studyFlipped) {
+        toggleStudyHint();
+      } else if (e.key === '1' && studyFlipped) {
+        rateCurrentCard('hard');
+      } else if (e.key === '2' && studyFlipped) {
+        rateCurrentCard('good');
+      } else if (e.key === '3' && studyFlipped) {
+        rateCurrentCard('easy');
+      } else if (e.key === '4' && studyFlipped) {
+        rateCurrentCard('mastered');
+      } else if (e.key === 'ArrowLeft' && studyIndex > 0) {
+        studyIndex--;
+        renderStudyCard();
+      } else if (e.key === 'ArrowRight' && studyIndex < studyQueue.length - 1) {
+        studyIndex++;
+        renderStudyCard();
+      }
+    });
+
+    // =========================================================
+    // 10. BOOT
+    // =========================================================
+    loadStreak();
+    lucide.createIcons();
+    initFirebase();
+  </script>
+</body>
+</html>
