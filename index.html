@@ -2,7 +2,13 @@
 <html lang="pt-BR" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0C0D10" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="flashclard" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230C0D10'/%3E%3Crect x='18' y='16' width='50' height='58' rx='9' fill='%23C8A96E'/%3E%3Cpath d='M76 28h1a8 8 0 0 1 8 8v40a10 10 0 0 1-10 10H36a8 8 0 0 1-8-8v-1h40a8 8 0 0 0 8-8V28z' fill='%23C8A96E' opacity='0.88'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230C0D10'/%3E%3Crect x='18' y='16' width='50' height='58' rx='9' fill='%23C8A96E'/%3E%3Cpath d='M76 28h1a8 8 0 0 1 8 8v40a10 10 0 0 1-10 10H36a8 8 0 0 1-8-8v-1h40a8 8 0 0 0 8-8V28z' fill='%23C8A96E' opacity='0.88'/%3E%3C/svg%3E" />
   <title>flashclard</title>
 
   <!-- Tailwind CSS -->
@@ -141,12 +147,40 @@
       overflow: hidden;
       resize: none;
     }
+
+    /* Safe-area & Mobile Flexibility */
+    .safe-top {
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+    .safe-bottom {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .toast-safe-bottom {
+      bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+    }
+    @media (min-width: 640px) {
+      .toast-safe-bottom {
+        bottom: 1.25rem;
+      }
+    }
+    .app-shell-pb {
+      padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+    }
+    @media (min-width: 640px) {
+      .app-shell-pb {
+        padding-bottom: 0;
+      }
+    }
+    .study-face-scroll {
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
   </style>
 </head>
-<body class="bg-[#F8F7F4] text-zinc-900 dark:bg-[#0C0D10] dark:text-[#F3F4F6] min-h-screen transition-colors duration-200 antialiased selection:bg-[#C8A96E]/25 selection:text-[#C8A96E]">
+<body class="bg-[#F8F7F4] text-zinc-900 dark:bg-[#0C0D10] dark:text-[#F3F4F6] min-h-[100dvh] transition-colors duration-200 antialiased selection:bg-[#C8A96E]/25 selection:text-[#C8A96E]">
 
   <!-- Toast Container -->
-  <div id="toast-container" class="fixed bottom-20 sm:bottom-5 right-4 left-4 sm:left-auto z-[110] flex flex-col gap-2 pointer-events-none max-w-sm sm:w-80"></div>
+  <div id="toast-container" class="fixed toast-safe-bottom right-4 left-4 sm:left-auto z-[110] flex flex-col gap-2 pointer-events-none max-w-sm sm:w-80"></div>
 
   <!-- Minimal Loading Overlay -->
   <div id="auth-loading" class="fixed inset-0 z-[95] flex flex-col items-center justify-center bg-[#F8F7F4] dark:bg-[#0C0D10] transition-opacity duration-200">
@@ -155,23 +189,18 @@
   </div>
 
   <!-- App Shell -->
-  <div class="min-h-screen flex flex-col pb-20 sm:pb-0">
+  <div class="min-h-[100dvh] flex flex-col app-shell-pb">
 
     <!-- Top Navigation Bar -->
-    <header class="sticky top-0 z-40 h-14 border-b border-zinc-200/90 dark:border-white/[0.08] bg-[#F8F7F4]/90 dark:bg-[#0C0D10]/90 backdrop-blur-md">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-full flex items-center justify-between gap-3">
+    <header class="sticky top-0 z-40 safe-top border-b border-zinc-200/90 dark:border-white/[0.08] bg-[#F8F7F4]/90 dark:bg-[#0C0D10]/90 backdrop-blur-md">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
         <!-- Brand Mark -->
         <button id="btn-home" class="flex items-center gap-2.5 group focus:outline-none min-h-[44px]">
-          <div class="w-8 h-8 rounded-lg border border-[#C8A96E]/40 bg-[#C8A96E]/10 flex items-center justify-center text-[#B59252] dark:text-[#C8A96E] transition-colors group-hover:border-[#C8A96E]">
-            <i data-lucide="layers" class="w-4 h-4"></i>
-          </div>
-          <div class="flex items-center gap-2.5">
-            <span class="font-serif italic text-xl font-medium tracking-tight text-zinc-900 dark:text-[#F3F4F6]">flashclard</span>
-            <span id="sync-status" class="hidden sm:inline-flex items-center gap-1.5 font-mono text-[10px] px-2 py-0.5 rounded-md border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#13151A] text-zinc-600 dark:text-zinc-400">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-              ao vivo
-            </span>
-          </div>
+          <svg class="w-5 h-5 text-[#B59252] dark:text-[#C8A96E] transition-opacity group-hover:opacity-80 shrink-0" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
+            <rect x="14" y="12" width="56" height="64" rx="10" />
+            <path d="M78 26h1a9 9 0 0 1 9 9v43a11 11 0 0 1-11 11H34a9 9 0 0 1-9-9v-1h44a9 9 0 0 0 9-9V26z" />
+          </svg>
+          <span class="font-serif italic text-xl font-medium tracking-tight text-zinc-900 dark:text-[#F3F4F6]">flashclard</span>
         </button>
 
         <!-- Desktop Navigation Links -->
@@ -186,17 +215,24 @@
           </button>
         </nav>
 
-        <!-- Right Actions -->
-        <div class="flex items-center gap-1.5">
-          <button id="btn-theme" title="Alternar tema" aria-label="Alternar tema" class="h-9 w-9 rounded-lg border border-transparent hover:border-zinc-200 dark:hover:border-white/[0.08] hover:bg-zinc-200/60 dark:hover:bg-[#13151A] text-zinc-600 dark:text-zinc-400 flex items-center justify-center transition-colors">
-            <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-[#C8A96E]"></i>
-            <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+        <!-- Account / Auth Trigger -->
+        <div class="relative flex items-center">
+          <button id="btn-auth-trigger" type="button" class="h-9 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.09] bg-white/80 dark:bg-[#13151A] hover:border-[#C8A96E]/60 text-zinc-700 dark:text-zinc-200 text-xs font-medium flex items-center gap-2 transition-colors">
+            <i data-lucide="user" class="w-3.5 h-3.5 text-[#B59252] dark:text-[#C8A96E]"></i>
+            <span>Entrar</span>
           </button>
 
-          <button id="btn-open-account" class="h-9 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#13151A] hover:border-[#C8A96E]/50 text-zinc-700 dark:text-zinc-300 text-xs font-medium flex items-center gap-1.5 transition-colors">
-            <i data-lucide="cloud" class="w-3.5 h-3.5 text-[#B59252] dark:text-[#C8A96E]"></i>
-            <span class="hidden md:inline">Sincronização</span>
-          </button>
+          <!-- Signed-in Dropdown Menu -->
+          <div id="auth-dropdown" class="hidden absolute right-0 top-11 z-50 w-60 rounded-xl border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#13151A] shadow-xl p-1.5">
+            <div class="px-3 py-2.5 border-b border-zinc-100 dark:border-white/[0.06] mb-1">
+              <p id="auth-dropdown-name" class="text-xs font-semibold text-zinc-900 dark:text-[#F3F4F6] truncate"></p>
+              <p id="auth-dropdown-email" class="font-mono text-[10px] text-zinc-500 dark:text-zinc-400 truncate mt-0.5"></p>
+            </div>
+            <button id="btn-auth-logout" type="button" class="w-full h-9 px-3 rounded-lg text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center gap-2 transition-colors">
+              <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+              <span>Sair da conta</span>
+            </button>
+          </div>
         </div>
       </div>
     </header>
@@ -423,46 +459,46 @@
         <!-- Active Stage -->
         <div id="study-active-stage" class="space-y-4">
           <!-- 3D Flip Card -->
-          <div id="study-card-container" class="relative perspective-1600 w-full min-h-[320px] sm:min-h-[380px] cursor-pointer select-none">
+          <div id="study-card-container" class="relative perspective-1600 w-full h-[clamp(300px,54dvh,440px)] cursor-pointer select-none">
             <div id="swipe-badge-no" class="swipe-badge swipe-badge-no">Não lembrei</div>
             <div id="swipe-badge-ok" class="swipe-badge swipe-badge-ok">Lembrei</div>
-            <div id="study-card-inner" class="relative w-full min-h-[320px] sm:min-h-[380px] transform-style-3d">
+            <div id="study-card-inner" class="relative w-full h-full transform-style-3d">
 
               <!-- FRONT -->
-              <div class="backface-hidden absolute inset-0 rounded-xl border border-zinc-200 dark:border-white/[0.09] bg-white dark:bg-[#191C22] p-6 sm:p-10 flex flex-col justify-between shadow-sm">
-                <div class="flex items-center justify-between gap-2">
+              <div class="backface-hidden absolute inset-0 rounded-xl border border-zinc-200 dark:border-white/[0.09] bg-white dark:bg-[#191C22] p-5 sm:p-8 flex flex-col justify-between shadow-sm">
+                <div class="flex items-center justify-between gap-2 shrink-0">
                   <span class="font-mono text-[10px] font-semibold uppercase tracking-widest text-[#B59252] dark:text-[#C8A96E]">Frente</span>
                   <div id="study-front-tags" class="flex flex-wrap gap-1 justify-end"></div>
                 </div>
 
-                <div class="my-auto py-6 text-center">
-                  <p id="study-front-text" class="text-xl sm:text-2xl font-semibold text-zinc-900 dark:text-[#F3F4F6] leading-snug break-words tracking-tight"></p>
+                <div class="flex-1 min-h-0 overflow-y-auto study-face-scroll my-3 flex items-center justify-center">
+                  <p id="study-front-text" class="text-lg sm:text-2xl font-semibold text-zinc-900 dark:text-[#F3F4F6] leading-snug break-words tracking-tight text-center my-auto py-2"></p>
                 </div>
 
-                <div class="flex flex-col items-center gap-2.5">
+                <div class="flex flex-col items-center gap-2 shrink-0">
                   <button id="btn-show-hint" type="button" class="hidden h-8 px-3 rounded-lg border border-[#C8A96E]/40 bg-[#C8A96E]/10 text-[#B59252] dark:text-[#C8A96E] text-xs font-medium hover:bg-[#C8A96E]/20 transition-colors inline-flex items-center gap-1.5">
                     <i data-lucide="lightbulb" class="w-3.5 h-3.5"></i>
                     <span>Dica</span>
                     <kbd class="kbd border-[#C8A96E]/30 text-[#B59252] dark:text-[#C8A96E] ml-1">H</kbd>
                   </button>
-                  <p id="study-hint-text" class="hidden text-xs text-[#8C6D36] dark:text-[#DEC38E] border border-[#C8A96E]/35 bg-[#C8A96E]/10 px-3.5 py-2 rounded-lg text-center max-w-md"></p>
+                  <p id="study-hint-text" class="hidden text-xs text-[#8C6D36] dark:text-[#DEC38E] border border-[#C8A96E]/35 bg-[#C8A96E]/10 px-3.5 py-2 rounded-lg text-center max-w-md max-h-20 overflow-y-auto"></p>
                   <p class="font-mono text-[10px] text-zinc-400 dark:text-zinc-500">Toque ou pressione Espaço/Enter para virar</p>
                 </div>
               </div>
 
               <!-- BACK -->
-              <div class="backface-hidden rotate-y-180 absolute inset-0 rounded-xl border border-[#C8A96E]/40 bg-[#F3F1EC] dark:bg-[#13151A] p-6 sm:p-10 flex flex-col justify-between shadow-sm">
-                <div class="flex items-center justify-between gap-2">
+              <div class="backface-hidden rotate-y-180 absolute inset-0 rounded-xl border border-[#C8A96E]/40 bg-[#F3F1EC] dark:bg-[#13151A] p-5 sm:p-8 flex flex-col justify-between shadow-sm">
+                <div class="flex items-center justify-between gap-2 shrink-0">
                   <span class="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">Verso</span>
                   <span id="study-card-status-badge" class="font-mono text-[10px] font-medium px-2 py-0.5 rounded-md border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#191C22] text-zinc-600 dark:text-zinc-300">Novo</span>
                 </div>
 
-                <div class="my-auto py-6 text-center space-y-4">
-                  <p id="study-back-text" class="text-base sm:text-xl font-medium text-zinc-900 dark:text-[#F3F4F6] leading-relaxed break-words whitespace-pre-wrap"></p>
-                  <p id="study-back-hint" class="hidden font-serif italic text-sm text-[#8C6D36] dark:text-[#C8A96E] max-w-md mx-auto"></p>
+                <div class="flex-1 min-h-0 overflow-y-auto study-face-scroll my-3 flex flex-col items-center justify-center space-y-3">
+                  <p id="study-back-text" class="text-base sm:text-xl font-medium text-zinc-900 dark:text-[#F3F4F6] leading-relaxed break-words whitespace-pre-wrap text-center my-auto py-2"></p>
+                  <p id="study-back-hint" class="hidden font-serif italic text-sm text-[#8C6D36] dark:text-[#C8A96E] max-w-md mx-auto text-center"></p>
                 </div>
 
-                <p class="font-mono text-[10px] text-center text-zinc-500 dark:text-zinc-400">Arraste p/ direita (lembrei) ou esquerda (não lembrei) &bull; ou avalie abaixo</p>
+                <p class="font-mono text-[10px] text-center text-zinc-500 dark:text-zinc-400 shrink-0">Arraste p/ direita (lembrei) ou esquerda (não lembrei) &bull; ou avalie abaixo</p>
               </div>
             </div>
           </div>
@@ -556,19 +592,21 @@
     </main>
 
     <!-- Mobile Bottom Navigation Bar -->
-    <nav class="sm:hidden fixed bottom-0 inset-x-0 z-40 h-16 border-t border-zinc-200 dark:border-white/[0.08] bg-[#F8F7F4]/95 dark:bg-[#0C0D10]/95 backdrop-blur-md grid grid-cols-3 items-center px-2">
-      <button data-nav="blocks" class="mobile-nav-btn h-12 rounded-lg flex flex-col items-center justify-center gap-1 text-[#B59252] dark:text-[#C8A96E] font-medium">
-        <i data-lucide="layout-grid" class="w-4 h-4"></i>
-        <span class="text-[10px] font-mono">Blocos</span>
-      </button>
-      <button id="btn-mobile-quick-add" class="h-11 mx-2 rounded-lg bg-[#C8A96E] text-[#0C0D10] flex items-center justify-center gap-1 text-xs font-semibold shadow-sm">
-        <i data-lucide="plus" class="w-4 h-4"></i>
-        <span>Criar</span>
-      </button>
-      <button data-nav="study" class="mobile-nav-btn h-12 rounded-lg flex flex-col items-center justify-center gap-1 text-zinc-500 dark:text-zinc-400 font-medium">
-        <i data-lucide="sparkles" class="w-4 h-4"></i>
-        <span class="text-[10px] font-mono">Estudar</span>
-      </button>
+    <nav class="sm:hidden fixed bottom-0 inset-x-0 z-40 safe-bottom border-t border-zinc-200 dark:border-white/[0.08] bg-[#F8F7F4]/95 dark:bg-[#0C0D10]/95 backdrop-blur-md">
+      <div class="h-16 grid grid-cols-3 items-center px-2">
+        <button data-nav="blocks" class="mobile-nav-btn h-12 rounded-lg flex flex-col items-center justify-center gap-1 text-[#B59252] dark:text-[#C8A96E] font-medium">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i>
+          <span class="text-[10px] font-mono">Blocos</span>
+        </button>
+        <button id="btn-mobile-quick-add" class="h-11 mx-2 rounded-lg bg-[#C8A96E] text-[#0C0D10] flex items-center justify-center gap-1 text-xs font-semibold shadow-sm">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Criar</span>
+        </button>
+        <button data-nav="study" class="mobile-nav-btn h-12 rounded-lg flex flex-col items-center justify-center gap-1 text-zinc-500 dark:text-zinc-400 font-medium">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span class="text-[10px] font-mono">Estudar</span>
+        </button>
+      </div>
     </nav>
   </div>
 
@@ -576,9 +614,7 @@
   <!-- MODAL: CREATE / EDIT BLOCK                            -->
   <!-- ===================================================== -->
   <div id="modal-block" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-[2px]">
-    <div class="w-full sm:max-w-md rounded-t-2xl sm:rounded-xl border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#13151A] p-5 sm:p-6 space-y-5">
-      <div class="flex items-center justify-between">
-        <h3 id="modal-block-title" class="text-base font-semibold text-zinc-900 dark:text-[#F3F4F6]">Novo bloco</h3>
+    <div class="w-full sm:max-w-md rounded-t-2xl sm:rounded-xl border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#13151A] p-5 sm:p-6 safe-bottom space-y-5 max-h-[92dvh] overflow-y-auto">
         <button data-close-modal="modal-block" class="h-8 w-8 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-[#F3F4F6] hover:bg-zinc-100 dark:hover:bg-white/[0.06] flex items-center justify-center">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
@@ -630,7 +666,7 @@
   <!-- MODAL: CREATE / EDIT FLASHCARD                        -->
   <!-- ===================================================== -->
   <div id="modal-card" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-[2px]">
-    <div class="w-full sm:max-w-lg rounded-t-2xl sm:rounded-xl border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#13151A] p-5 sm:p-6 space-y-5 max-h-[90vh] overflow-y-auto">
+    <div class="w-full sm:max-w-lg rounded-t-2xl sm:rounded-xl border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#13151A] p-5 sm:p-6 safe-bottom space-y-5 max-h-[92dvh] overflow-y-auto">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
           <h3 id="modal-card-title" class="text-base font-semibold text-zinc-900 dark:text-[#F3F4F6]">Novo flashcard</h3>
@@ -711,33 +747,69 @@
   </div>
 
   <!-- ===================================================== -->
-  <!-- MODAL: ACCOUNT & SYNC                                 -->
+  <!-- MODAL: AUTHENTICATION (LOGIN / SIGN UP)               -->
   <!-- ===================================================== -->
-  <div id="modal-account" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-[2px]">
-    <div class="w-full max-w-md rounded-xl border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#13151A] p-5 sm:p-6 space-y-5">
+  <div id="modal-auth" class="hidden fixed inset-0 z-[80] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-[2px]">
+    <div class="w-full sm:max-w-md rounded-t-2xl sm:rounded-xl border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#13151A] p-5 sm:p-6 safe-bottom space-y-5 max-h-[92dvh] overflow-y-auto">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-semibold text-zinc-900 dark:text-[#F3F4F6]">Sincronização flashclard</h3>
-        <button data-close-modal="modal-account" class="h-8 w-8 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-[#F3F4F6] hover:bg-zinc-100 dark:hover:bg-white/[0.06] flex items-center justify-center">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-[#B59252] dark:text-[#C8A96E] shrink-0" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
+            <rect x="14" y="12" width="56" height="64" rx="10" />
+            <path d="M78 26h1a9 9 0 0 1 9 9v43a11 11 0 0 1-11 11H34a9 9 0 0 1-9-9v-1h44a9 9 0 0 0 9-9V26z" />
+          </svg>
+          <h3 class="text-base font-semibold text-zinc-900 dark:text-[#F3F4F6]">Sua conta <span class="font-serif italic font-normal text-[#C8A96E]">flashclard</span></h3>
+        </div>
+        <button data-close-modal="modal-auth" class="h-8 w-8 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-[#F3F4F6] hover:bg-zinc-100 dark:hover:bg-white/[0.06] flex items-center justify-center">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
-      <div class="p-3.5 rounded-lg border border-[#C8A96E]/30 bg-[#C8A96E]/10 flex items-start gap-2.5">
-        <span id="modal-sync-dot" class="w-2 h-2 rounded-full bg-emerald-500 mt-1 shrink-0"></span>
-        <p id="modal-sync-desc" class="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">
-          Seus blocos, cartões e níveis de domínio são sincronizados em tempo real entre navegadores e dispositivos.
-        </p>
+
+      <!-- Tabs -->
+      <div class="grid grid-cols-2 p-1 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#0C0D10]">
+        <button type="button" id="auth-tab-login" data-auth-tab="login" class="h-9 rounded-md text-xs font-semibold bg-white dark:bg-[#191C22] text-zinc-900 dark:text-[#F3F4F6] shadow-sm transition-all">
+          Entrar
+        </button>
+        <button type="button" id="auth-tab-signup" data-auth-tab="signup" class="h-9 rounded-md text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-[#F3F4F6] transition-all">
+          Criar conta
+        </button>
       </div>
-      <div>
-        <label class="block font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Identificador de Sessão</label>
-        <div class="flex items-center gap-2">
-          <input id="account-userid-input" type="text" readonly class="flex-1 h-10 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-[#0C0D10] font-mono text-[11px] text-zinc-700 dark:text-zinc-300" />
-          <button id="btn-copy-userid" class="h-10 px-3.5 rounded-lg border border-zinc-200 dark:border-white/[0.1] hover:border-[#C8A96E] text-xs font-medium text-zinc-700 dark:text-zinc-200 transition-colors">
-            Copiar
-          </button>
+
+      <!-- Error Alert -->
+      <div id="auth-error" class="hidden px-3.5 py-2.5 rounded-lg border border-red-400/40 bg-red-500/10 text-red-600 dark:text-red-400 text-xs font-medium leading-relaxed"></div>
+
+      <!-- Google Sign-In -->
+      <button type="button" id="btn-auth-google" class="w-full h-10 px-4 rounded-lg border border-zinc-200 dark:border-white/[0.12] bg-zinc-50 dark:bg-[#191C22] hover:border-[#C8A96E]/60 text-zinc-800 dark:text-zinc-100 text-xs font-semibold flex items-center justify-center gap-2.5 transition-colors">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.2-1.4 3.5-5.5 3.5-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.9 1.5l2.7-2.6C16.9 2.9 14.7 2 12 2 6.5 2 2 6.5 2 12s4.5 10 10 10c5.8 0 9.6-4.1 9.6-9.8 0-.7-.1-1.2-.2-1.7H12z"/>
+        </svg>
+        <span>Entrar com Google</span>
+      </button>
+
+      <div class="flex items-center gap-3">
+        <div class="h-px flex-1 bg-zinc-200 dark:bg-white/[0.08]"></div>
+        <span class="font-mono text-[10px] uppercase tracking-wider text-zinc-400 dark:text-zinc-500">ou com e-mail</span>
+        <div class="h-px flex-1 bg-zinc-200 dark:bg-white/[0.08]"></div>
+      </div>
+
+      <!-- Email / Password Form -->
+      <form id="form-auth" class="space-y-3.5">
+        <div>
+          <label for="auth-email-input" class="block font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">E-mail</label>
+          <input id="auth-email-input" type="email" required autocomplete="email" placeholder="voce@exemplo.com" class="w-full h-10 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-[#0C0D10] text-sm focus:outline-none focus:border-[#C8A96E]" />
         </div>
-      </div>
-      <div class="flex justify-end pt-1">
-        <button data-close-modal="modal-account" class="h-9 px-4 rounded-lg bg-[#C8A96E] hover:bg-[#B59252] text-[#0C0D10] text-xs font-semibold">Concluir</button>
+        <div>
+          <label for="auth-password-input" class="block font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Senha</label>
+          <input id="auth-password-input" type="password" required minlength="6" autocomplete="current-password" placeholder="Mínimo 6 caracteres" class="w-full h-10 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-[#0C0D10] text-sm focus:outline-none focus:border-[#C8A96E]" />
+        </div>
+        <button type="submit" id="btn-auth-submit" class="w-full h-10 rounded-lg bg-[#C8A96E] hover:bg-[#B59252] text-[#0C0D10] text-xs font-semibold transition-colors disabled:opacity-50">
+          Entrar
+        </button>
+      </form>
+
+      <div class="pt-2 border-t border-zinc-100 dark:border-white/[0.06] text-center">
+        <button type="button" data-close-modal="modal-auth" class="text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-[#F3F4F6] transition-colors">
+          Continuar sem conta
+        </button>
       </div>
     </div>
   </div>
@@ -745,17 +817,41 @@
   <!-- Firebase + App Logic -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getAuth,
+      signInAnonymously,
+      signInWithCustomToken,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // =========================================================
     // 1. CONFIG & STATE
     // =========================================================
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'flashclard-app';
-    const firebaseConfig = (typeof __firebase_config !== 'undefined' && __firebase_config) ? JSON.parse(__firebase_config) : null;
+    const defaultFirebaseConfig = {
+      apiKey: "AIzaSyCn5c3MoZEGi9N5BTEZtVuVXLiPGnurw8Q",
+      authDomain: "flashcards-2511f.firebaseapp.com",
+      projectId: "flashcards-2511f",
+      storageBucket: "flashcards-2511f.firebasestorage.app",
+      messagingSenderId: "134303046969",
+      appId: "1:134303046969:web:d9767f5eb0f2667ebddce8"
+    };
+    const firebaseConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
+      ? JSON.parse(__firebase_config)
+      : defaultFirebaseConfig;
 
     let app = null, db = null, auth = null, user = null, userId = 'local-preview';
     let isCloudConnected = false;
+    let unsubscribeBlocks = null;
+    let authMode = 'login';
+    const LOCAL_USER_KEY = 'flashclard:local-user';
+
     let blocks = [];
     let currentBlockId = null;
 
@@ -792,14 +888,8 @@
     };
 
     // =========================================================
-    // 2. THEME & UTILITIES
+    // 2. UTILITIES
     // =========================================================
-    document.getElementById('btn-theme').addEventListener('click', () => {
-      document.documentElement.classList.toggle('dark');
-      const dark = document.documentElement.classList.contains('dark');
-      showToast(dark ? 'Tema escuro ativado.' : 'Tema claro ativado.', 'info');
-    });
-
     function buzz(pattern) {
       try {
         if (navigator.vibrate) navigator.vibrate(pattern);
@@ -886,7 +976,7 @@
       btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
     });
 
-    ['modal-block', 'modal-card', 'modal-confirm', 'modal-account'].forEach(modalId => {
+    ['modal-block', 'modal-card', 'modal-confirm', 'modal-auth'].forEach(modalId => {
       document.getElementById(modalId).addEventListener('click', (e) => {
         if (e.target.id === modalId) closeModal(modalId);
       });
@@ -932,105 +1022,7 @@
     }
 
     // =========================================================
-    // 3. COLOR PICKER
-    // =========================================================
-    function renderColorPicker(selected) {
-      const container = document.getElementById('color-picker');
-      container.innerHTML = '';
-      BLOCK_COLORS.forEach(color => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.setAttribute('aria-label', `Cor ${color}`);
-        btn.className = `w-7 h-7 rounded-full transition-all ${selected === color ? 'ring-2 ring-offset-2 ring-[#C8A96E] dark:ring-offset-[#13151A] scale-105' : 'opacity-70 hover:opacity-100'}`;
-        btn.style.backgroundColor = color;
-        btn.addEventListener('click', () => {
-          document.getElementById('block-color-input').value = color;
-          renderColorPicker(color);
-        });
-        container.appendChild(btn);
-      });
-    }
-
-    // =========================================================
-    // 4. VIEW & NAVIGATION MANAGEMENT
-    // =========================================================
-    function updateNavActive(activeTab) {
-      const deskBlocks = document.getElementById('nav-desk-blocks');
-      const deskStudy = document.getElementById('nav-desk-study');
-
-      const activeClasses = ['text-zinc-900', 'dark:text-[#F3F4F6]', 'bg-zinc-200/70', 'dark:bg-white/[0.08]'];
-      const inactiveClasses = ['text-zinc-600', 'dark:text-zinc-400', 'hover:text-zinc-900', 'dark:hover:text-[#F3F4F6]'];
-
-      [deskBlocks, deskStudy].forEach(el => {
-        if (!el) return;
-        el.classList.remove(...activeClasses, ...inactiveClasses);
-      });
-
-      if (activeTab === 'study') {
-        deskStudy?.classList.add(...activeClasses);
-        deskBlocks?.classList.add(...inactiveClasses);
-      } else {
-        deskBlocks?.classList.add(...activeClasses);
-        deskStudy?.classList.add(...inactiveClasses);
-      }
-
-      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
-        const isMatch = btn.dataset.nav === activeTab;
-        btn.classList.toggle('text-[#B59252]', isMatch);
-        btn.classList.toggle('dark:text-[#C8A96E]', isMatch);
-        btn.classList.toggle('text-zinc-500', !isMatch);
-        btn.classList.toggle('dark:text-zinc-400', !isMatch);
-      });
-    }
-
-    function showView(viewId) {
-      ['view-dashboard', 'view-block-detail', 'view-study'].forEach(id => {
-        document.getElementById(id).classList.toggle('hidden', id !== viewId);
-      });
-      updateNavActive(viewId === 'view-study' ? 'study' : 'blocks');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      lucide.createIcons();
-    }
-
-    document.getElementById('btn-home').addEventListener('click', () => {
-      currentBlockId = null;
-      showView('view-dashboard');
-    });
-
-    document.getElementById('btn-back-dashboard').addEventListener('click', () => {
-      currentBlockId = null;
-      showView('view-dashboard');
-    });
-
-    document.querySelectorAll('[data-nav]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (btn.dataset.nav === 'blocks') {
-          currentBlockId = null;
-          showView('view-dashboard');
-        } else if (btn.dataset.nav === 'study') {
-          const targetBlock = blocks.find(b => b.id === currentBlockId) || blocks.find(b => (b.cards || []).length > 0);
-          if (targetBlock) {
-            currentBlockId = targetBlock.id;
-            startStudySession();
-          } else {
-            showToast('Adicione flashcards a um bloco para iniciar o estudo.', 'info');
-            showView('view-dashboard');
-          }
-        }
-      });
-    });
-
-    document.getElementById('btn-mobile-quick-add').addEventListener('click', () => {
-      const inDetail = !document.getElementById('view-block-detail').classList.contains('hidden');
-      if (inDetail && currentBlockId) {
-        openNewCardModal();
-      } else {
-        openNewBlockModal();
-      }
-    });
-
-    // =========================================================
-    // 5. FIREBASE REAL-TIME SYNC + GRACEFUL FALLBACK
+    // 5. FIREBASE AUTH & REAL-TIME SYNC + GRACEFUL FALLBACK
     // =========================================================
     function sortAndRenderBlocks() {
       blocks.sort((a, b) => {
@@ -1047,6 +1039,100 @@
       }
     }
 
+    function updateAuthUI() {
+      const trigger = document.getElementById('btn-auth-trigger');
+      const dropdown = document.getElementById('auth-dropdown');
+      const isSignedInAccount = user && !user.isAnonymous && user.email;
+
+      if (isSignedInAccount) {
+        const displayName = user.displayName || user.email.split('@')[0];
+        const initial = displayName.charAt(0).toUpperCase();
+        trigger.innerHTML = `
+          <span class="w-5 h-5 rounded-full bg-[#C8A96E]/20 border border-[#C8A96E]/45 text-[#B59252] dark:text-[#C8A96E] text-[10px] font-bold flex items-center justify-center shrink-0">${escapeHtml(initial)}</span>
+          <span class="max-w-[110px] sm:max-w-[150px] truncate">${escapeHtml(displayName)}</span>
+        `;
+        document.getElementById('auth-dropdown-name').textContent = displayName;
+        document.getElementById('auth-dropdown-email').textContent = user.email;
+      } else {
+        trigger.innerHTML = `
+          <i data-lucide="user" class="w-3.5 h-3.5 text-[#B59252] dark:text-[#C8A96E]"></i>
+          <span>Entrar</span>
+        `;
+        dropdown.classList.add('hidden');
+      }
+      lucide.createIcons();
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      const loginTab = document.getElementById('auth-tab-login');
+      const signupTab = document.getElementById('auth-tab-signup');
+      const submitBtn = document.getElementById('btn-auth-submit');
+      const passwordInput = document.getElementById('auth-password-input');
+      const errorBox = document.getElementById('auth-error');
+
+      errorBox.classList.add('hidden');
+      errorBox.textContent = '';
+
+      const activeTabCls = ['bg-white', 'dark:bg-[#191C22]', 'text-zinc-900', 'dark:text-[#F3F4F6]', 'font-semibold', 'shadow-sm'];
+      const inactiveTabCls = ['text-zinc-500', 'dark:text-zinc-400', 'font-medium'];
+
+      if (mode === 'login') {
+        loginTab.classList.add(...activeTabCls);
+        loginTab.classList.remove(...inactiveTabCls);
+        signupTab.classList.remove(...activeTabCls);
+        signupTab.classList.add(...inactiveTabCls);
+        submitBtn.textContent = 'Entrar';
+        passwordInput.autocomplete = 'current-password';
+      } else {
+        signupTab.classList.add(...activeTabCls);
+        signupTab.classList.remove(...inactiveTabCls);
+        loginTab.classList.remove(...activeTabCls);
+        loginTab.classList.add(...inactiveTabCls);
+        submitBtn.textContent = 'Criar conta';
+        passwordInput.autocomplete = 'new-password';
+      }
+    }
+
+    function showAuthError(err) {
+      const errorBox = document.getElementById('auth-error');
+      const code = err?.code || '';
+      const messages = {
+        'auth/invalid-email': 'E-mail inválido. Verifique e tente novamente.',
+        'auth/user-not-found': 'Nenhuma conta encontrada com este e-mail.',
+        'auth/wrong-password': 'Senha incorreta. Tente novamente.',
+        'auth/invalid-credential': 'E-mail ou senha incorretos.',
+        'auth/email-already-in-use': 'Este e-mail já está em uso. Tente entrar.',
+        'auth/weak-password': 'A senha deve ter pelo menos 6 caracteres.',
+        'auth/popup-closed-by-user': 'Login com Google cancelado.',
+        'auth/too-many-requests': 'Muitas tentativas. Aguarde um momento.'
+      };
+      errorBox.textContent = messages[code] || err?.message || 'Não foi possível concluir a autenticação.';
+      errorBox.classList.remove('hidden');
+    }
+
+    function subscribeUserBlocks(uidToWatch) {
+      if (unsubscribeBlocks) {
+        unsubscribeBlocks();
+        unsubscribeBlocks = null;
+      }
+      if (!isCloudConnected || !db || !uidToWatch) {
+        sortAndRenderBlocks();
+        document.getElementById('auth-loading').classList.add('hidden');
+        return;
+      }
+      const blocksCol = collection(db, 'artifacts', appId, 'users', uidToWatch, 'blocks');
+      unsubscribeBlocks = onSnapshot(blocksCol, (snapshot) => {
+        blocks = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        sortAndRenderBlocks();
+        document.getElementById('auth-loading').classList.add('hidden');
+      }, (err) => {
+        console.error(err);
+        showToast('Erro ao sincronizar na nuvem.', 'error');
+        document.getElementById('auth-loading').classList.add('hidden');
+      });
+    }
+
     async function initFirebase() {
       try {
         if (!firebaseConfig || !firebaseConfig.apiKey) {
@@ -1055,42 +1141,143 @@
         app = initializeApp(firebaseConfig);
         db = getFirestore(app);
         auth = getAuth(app);
-
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          const cred = await signInWithCustomToken(auth, __initial_auth_token);
-          user = cred.user;
-        } else {
-          const cred = await signInAnonymously(auth);
-          user = cred.user;
-        }
-        userId = user.uid;
         isCloudConnected = true;
 
-        document.getElementById('account-userid-input').value = userId;
-        document.getElementById('sync-status').innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> ao vivo';
-
-        const blocksCol = collection(db, 'artifacts', appId, 'users', userId, 'blocks');
-        onSnapshot(blocksCol, (snapshot) => {
-          blocks = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-          sortAndRenderBlocks();
-          document.getElementById('auth-loading').classList.add('hidden');
-        }, (err) => {
-          console.error(err);
-          showToast('Erro ao sincronizar na nuvem.', 'error');
-          document.getElementById('auth-loading').classList.add('hidden');
+        onAuthStateChanged(auth, async (currentUser) => {
+          if (currentUser) {
+            user = currentUser;
+            userId = currentUser.uid;
+            updateAuthUI();
+            subscribeUserBlocks(userId);
+          } else {
+            user = null;
+            updateAuthUI();
+            try {
+              if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+              } else {
+                await signInAnonymously(auth);
+              }
+            } catch (authErr) {
+              console.warn('Guest auth fallback:', authErr.message || authErr);
+              blocks = [];
+              sortAndRenderBlocks();
+              document.getElementById('auth-loading').classList.add('hidden');
+            }
+          }
         });
       } catch (err) {
         console.warn('Running in local session mode:', err.message || err);
         isCloudConnected = false;
-        userId = 'sessao-local-' + uid().slice(0, 6);
-        document.getElementById('account-userid-input').value = userId;
-        document.getElementById('sync-status').innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-[#C8A96E]"></span> local';
-        document.getElementById('modal-sync-dot').className = 'w-2 h-2 rounded-full bg-[#C8A96E] mt-1 shrink-0';
-        document.getElementById('modal-sync-desc').textContent = 'Modo de sessão ativo. Quando conectado ao ambiente com nuvem, suas alterações sincronizam automaticamente.';
+        try {
+          const savedLocalUser = JSON.parse(localStorage.getItem(LOCAL_USER_KEY) || 'null');
+          if (savedLocalUser && savedLocalUser.email) {
+            user = { uid: 'local-' + savedLocalUser.email, email: savedLocalUser.email, displayName: savedLocalUser.displayName, isAnonymous: false };
+            userId = user.uid;
+          }
+        } catch {}
+        updateAuthUI();
         sortAndRenderBlocks();
         document.getElementById('auth-loading').classList.add('hidden');
       }
     }
+
+    // Header auth button & dropdown
+    document.getElementById('btn-auth-trigger').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isSignedInAccount = user && !user.isAnonymous && user.email;
+      if (isSignedInAccount) {
+        document.getElementById('auth-dropdown').classList.toggle('hidden');
+      } else {
+        setAuthMode('login');
+        openModal('modal-auth');
+        setTimeout(() => document.getElementById('auth-email-input').focus(), 80);
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      const dropdown = document.getElementById('auth-dropdown');
+      if (!dropdown.classList.contains('hidden') && !e.target.closest('#auth-dropdown') && !e.target.closest('#btn-auth-trigger')) {
+        dropdown.classList.add('hidden');
+      }
+    });
+
+    document.querySelectorAll('[data-auth-tab]').forEach(tab => {
+      tab.addEventListener('click', () => setAuthMode(tab.dataset.authTab));
+    });
+
+    document.getElementById('form-auth').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('auth-email-input').value.trim();
+      const password = document.getElementById('auth-password-input').value;
+      const submitBtn = document.getElementById('btn-auth-submit');
+      const errorBox = document.getElementById('auth-error');
+      errorBox.classList.add('hidden');
+
+      submitBtn.disabled = true;
+      try {
+        if (!isCloudConnected || !auth) {
+          // Local preview fallback
+          const displayName = email.split('@')[0];
+          const localObj = { email, displayName };
+          localStorage.setItem(LOCAL_USER_KEY, JSON.stringify(localObj));
+          user = { uid: 'local-' + email, email, displayName, isAnonymous: false };
+          userId = user.uid;
+          updateAuthUI();
+          closeModal('modal-auth');
+          showToast(authMode === 'login' ? 'Sessão iniciada (modo local).' : 'Conta criada (modo local).');
+          return;
+        }
+        if (authMode === 'login') {
+          await signInWithEmailAndPassword(auth, email, password);
+          showToast('Login realizado com sucesso.');
+        } else {
+          await createUserWithEmailAndPassword(auth, email, password);
+          showToast('Conta criada com sucesso.');
+        }
+        closeModal('modal-auth');
+        document.getElementById('auth-password-input').value = '';
+      } catch (err) {
+        showAuthError(err);
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    document.getElementById('btn-auth-google').addEventListener('click', async () => {
+      const errorBox = document.getElementById('auth-error');
+      errorBox.classList.add('hidden');
+      try {
+        if (!isCloudConnected || !auth) {
+          showAuthError({ message: 'Login com Google requer a configuração da nuvem ativa.' });
+          return;
+        }
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(auth, provider);
+        closeModal('modal-auth');
+        showToast('Conectado com Google.');
+      } catch (err) {
+        showAuthError(err);
+      }
+    });
+
+    document.getElementById('btn-auth-logout').addEventListener('click', async () => {
+      document.getElementById('auth-dropdown').classList.add('hidden');
+      try {
+        if (!isCloudConnected || !auth) {
+          localStorage.removeItem(LOCAL_USER_KEY);
+          user = null;
+          userId = 'local-preview';
+          updateAuthUI();
+          showToast('Você saiu da conta.', 'info');
+          return;
+        }
+        await signOut(auth);
+        showToast('Você saiu da conta.', 'info');
+      } catch {
+        showToast('Erro ao sair da conta.', 'error');
+      }
+    });
 
     async function saveBlockToCloud(block) {
       const payload = { ...block, updatedAt: Date.now() };
@@ -1115,18 +1302,6 @@
       const ref = doc(db, 'artifacts', appId, 'users', userId, 'blocks', blockId);
       await deleteDoc(ref);
     }
-
-    document.getElementById('btn-open-account').addEventListener('click', () => openModal('modal-account'));
-    document.getElementById('btn-copy-userid').addEventListener('click', () => {
-      const input = document.getElementById('account-userid-input');
-      input.select();
-      try {
-        document.execCommand('copy');
-        showToast('Identificador copiado.');
-      } catch {
-        showToast('Não foi possível copiar.', 'error');
-      }
-    });
 
     // =========================================================
     // 6. SAMPLE DATA
