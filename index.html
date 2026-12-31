@@ -4,9 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0C0D10" />
+  <meta name="description" content="Organize coleções de flashcards, acompanhe o domínio e revise com precisão." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="flashcard" />
+  <link id="pwa-manifest-link" rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22flashcard%22%2C%22short_name%22%3A%22flashcard%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230C0D10%22%2C%22theme_color%22%3A%22%230C0D10%22%7D" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230C0D10'/%3E%3Crect x='18' y='16' width='50' height='58' rx='9' fill='%23C8A96E'/%3E%3Cpath d='M76 28h1a8 8 0 0 1 8 8v40a10 10 0 0 1-10 10H36a8 8 0 0 1-8-8v-1h40a8 8 0 0 0 8-8V28z' fill='%23C8A96E' opacity='0.88'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230C0D10'/%3E%3Crect x='18' y='16' width='50' height='58' rx='9' fill='%23C8A96E'/%3E%3Cpath d='M76 28h1a8 8 0 0 1 8 8v40a10 10 0 0 1-10 10H36a8 8 0 0 1-8-8v-1h40a8 8 0 0 0 8-8V28z' fill='%23C8A96E' opacity='0.88'/%3E%3C/svg%3E" />
   <title>flashcard</title>
@@ -219,7 +222,12 @@
           </button>
         </nav>
 
-        <div class="relative flex items-center">
+        <div class="relative flex items-center gap-2">
+          <button id="btn-install-app" type="button" class="hidden h-9 px-3 rounded-lg border border-[#C8A96E]/40 bg-[#C8A96E]/10 hover:bg-[#C8A96E]/20 text-[#C8A96E] text-xs font-semibold items-center gap-1.5 transition-colors">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Instalar app</span>
+          </button>
+
           <button id="btn-auth-trigger" type="button" class="h-9 px-3 rounded-lg border border-white/[0.09] bg-[#13151A] hover:border-[#C8A96E]/60 text-zinc-200 text-xs font-medium flex items-center gap-2 transition-colors">
             <i data-lucide="user" class="w-3.5 h-3.5 text-[#C8A96E]"></i>
             <span>Entrar</span>
@@ -782,6 +790,110 @@
     </div>
   </div>
 
+  <!-- PWA Setup (Manifest + Service Worker + Install Prompt) -->
+  <script>
+    (function setupPWA() {
+      const iconSvg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230C0D10'/><rect x='18' y='16' width='50' height='58' rx='9' fill='%23C8A96E'/><path d='M76 28h1a8 8 0 0 1 8 8v40a10 10 0 0 1-10 10H36a8 8 0 0 1-8-8v-1h40a8 8 0 0 0 8-8V28z' fill='%23C8A96E' opacity='0.88'/></svg>`;
+      const iconDataUri = `data:image/svg+xml,${encodeURIComponent(iconSvg)}`;
+
+      try {
+        const manifestObj = {
+          name: 'flashcard',
+          short_name: 'flashcard',
+          description: 'Organize coleções de flashcards, acompanhe o domínio e revise com precisão.',
+          start_url: './',
+          scope: './',
+          display: 'standalone',
+          orientation: 'portrait-primary',
+          background_color: '#0C0D10',
+          theme_color: '#0C0D10',
+          lang: 'pt-BR',
+          icons: [
+            { src: iconDataUri, sizes: '192x192', type: 'image/svg+xml', purpose: 'any' },
+            { src: iconDataUri, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+          ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        const linkEl = document.getElementById('pwa-manifest-link');
+        if (linkEl) linkEl.setAttribute('href', manifestUrl);
+      } catch {}
+
+      let deferredPrompt = null;
+      const installBtn = document.getElementById('btn-install-app');
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (installBtn) {
+          installBtn.classList.remove('hidden');
+          installBtn.classList.add('inline-flex');
+        }
+      });
+
+      if (installBtn) {
+        installBtn.addEventListener('click', async () => {
+          if (!deferredPrompt) return;
+          deferredPrompt.prompt();
+          await deferredPrompt.userChoice.catch(() => {});
+          deferredPrompt = null;
+          installBtn.classList.add('hidden');
+          installBtn.classList.remove('inline-flex');
+        });
+      }
+
+      window.addEventListener('appinstalled', () => {
+        deferredPrompt = null;
+        if (installBtn) {
+          installBtn.classList.add('hidden');
+          installBtn.classList.remove('inline-flex');
+        }
+      });
+
+      const isSecureHost = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+      if ('serviceWorker' in navigator && isSecureHost) {
+        const swCode = `
+          const CACHE_NAME = 'flashcard-shell-v1';
+          self.addEventListener('install', (event) => {
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => cache.addAll(['./']))
+            );
+            self.skipWaiting();
+          });
+          self.addEventListener('activate', (event) => {
+            event.waitUntil(
+              caches.keys().then((keys) =>
+                Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+              )
+            );
+            self.clients.claim();
+          });
+          self.addEventListener('fetch', (event) => {
+            if (event.request.method !== 'GET') return;
+            const url = new URL(event.request.url);
+            if (url.origin !== self.location.origin) return;
+            event.respondWith(
+              fetch(event.request)
+                .then((res) => {
+                  const clone = res.clone();
+                  caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+                  return res;
+                })
+                .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./')))
+            );
+          });
+        `;
+        try {
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(swBlob);
+          window.addEventListener('load', () => {
+            navigator.serviceWorker.register(swUrl).catch(() => {});
+          });
+        } catch {}
+      }
+    })();
+  </script>
+
   <!-- Firebase + App Logic -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -900,7 +1012,6 @@
       try { localStorage.setItem(LOCAL_BLOCKS_PREFIX + key, JSON.stringify(list || [])); } catch {}
     }
 
-    // Auto-ajusta o tamanho da fonte de acordo com o volume de texto e o espaço disponível
     function fitStudyTextSize(textEl, scrollEl, options = {}) {
       if (!textEl || !scrollEl) return;
       const text = (textEl.textContent || '').trim();
